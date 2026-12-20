@@ -145,7 +145,11 @@ onMounted(() => {
 				aria-label="Find and replace command"
 				spellcheck="false"
 				@keydown="onVimKeydown" />
-			<button class="search__action" v-tooltip="'Close (Esc)'" aria-label="Close search" @click="emit('close')">
+			<button
+				class="search__action"
+				v-tooltip="'Close (Esc)'"
+				aria-label="Close search"
+				@click="emit('close')">
 				<AppIcon :icon="icons.close" :size="14" />
 			</button>
 		</div>
@@ -179,7 +183,12 @@ onMounted(() => {
 					@click="previous">
 					<AppIcon :icon="icons.arrowDown" :size="14" />
 				</button>
-				<button class="search__action" v-tooltip="'Close (Esc)'" aria-label="Close search" @mousedown.prevent @click="emit('close')">
+				<button
+					class="search__action"
+					v-tooltip="'Close (Esc)'"
+					aria-label="Close search"
+					@mousedown.prevent
+					@click="emit('close')">
 					<AppIcon :icon="icons.close" :size="14" />
 				</button>
 			</div>

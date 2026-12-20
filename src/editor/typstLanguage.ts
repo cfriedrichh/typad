@@ -5,6 +5,13 @@ interface TypstState {
 	inBlockComment: boolean
 }
 
+const CODE_KEYWORDS = [
+	'set', 'let', 'import', 'include', 'show', 'for', 'if', 'else',
+	'while', 'break', 'continue', 'return', 'context', 'none', 'auto',
+	'not', 'and', 'or', 'in', 'as',
+]
+const CODE_KEYWORD_RE = new RegExp(`#(?:${CODE_KEYWORDS.join('|')})\\b`)
+
 /**
  * A lightweight Typst language mode. It highlights the constructs most
  * relevant while writing: comments, strings, code-mode keywords
@@ -39,7 +46,7 @@ export const typstLanguage = StreamLanguage.define<TypstState>({
 		if (stream.match(/\$[^$]*\$/)) {
 			return 'keyword'
 		}
-		if (stream.match(/#(?:set|let|import|include|show|for|if|else|while|break|continue|return|context|none|auto|not|and|or|in|as)\b/)) {
+		if (stream.match(CODE_KEYWORD_RE)) {
 			return 'keyword'
 		}
 		if (stream.match(/#[A-Za-z_][A-Za-z0-9_-]*/)) {
@@ -61,10 +68,18 @@ export const typstLanguage = StreamLanguage.define<TypstState>({
 
 /** Cohesive, pastel highlight style driven by the accent palette. */
 export const typstHighlightStyle = HighlightStyle.define([
-	{ tag: tags.comment, color: 'var(--color-text-maxcontrast)', fontStyle: 'italic' },
+	{
+		tag: tags.comment,
+		color: 'var(--color-text-maxcontrast)',
+		fontStyle: 'italic',
+	},
 	{ tag: tags.string, color: 'var(--typad-accent-deep)' },
 	{ tag: tags.keyword, color: 'var(--typad-accent)' },
 	{ tag: tags.labelName, color: 'var(--typad-accent-deep)' },
 	{ tag: tags.number, color: 'var(--color-text-maxcontrast)' },
-	{ tag: tags.heading, color: 'var(--color-main-text)', fontWeight: '700' },
+	{
+		tag: tags.heading,
+		color: 'var(--color-main-text)',
+		fontWeight: '700',
+	},
 ])

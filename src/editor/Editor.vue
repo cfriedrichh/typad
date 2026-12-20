@@ -1,16 +1,49 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { Compartment, EditorState, type Extension } from '@codemirror/state'
-import { EditorView, crosshairCursor, drawSelection, dropCursor, highlightActiveLine, highlightSpecialChars, keymap, lineNumbers, placeholder, rectangularSelection, scrollPastEnd } from '@codemirror/view'
-import { defaultKeymap, history, historyKeymap, indentWithTab, redo as redoCommand, undo as undoCommand } from '@codemirror/commands'
+import {
+	defaultKeymap,
+	history,
+	historyKeymap,
+	indentWithTab,
+	redo as redoCommand,
+	undo as undoCommand,
+} from '@codemirror/commands'
 import { bracketMatching, indentOnInput, syntaxHighlighting } from '@codemirror/language'
-import { findNext, findPrevious, getSearchQuery, highlightSelectionMatches, replaceAll, replaceNext, search, SearchQuery, setSearchQuery } from '@codemirror/search'
-import { editorHighlightStyle, getLanguage } from './languages'
-import { preferences } from './useEditorStore'
-import { parseRulerColumns, rulerExtension } from './ruler'
-import { countVimMatches, runVimCommand, type VimResult } from './vimSearch'
-import { buildVimExtension, vimMode } from './vim'
+import {
+	findNext,
+	findPrevious,
+	getSearchQuery,
+	highlightSelectionMatches,
+	replaceAll,
+	replaceNext,
+	search,
+	SearchQuery,
+	setSearchQuery,
+} from '@codemirror/search'
+import { Compartment, EditorState, type Extension } from '@codemirror/state'
+import {
+	EditorView,
+	crosshairCursor,
+	drawSelection,
+	dropCursor,
+	highlightActiveLine,
+	highlightSpecialChars,
+	keymap,
+	lineNumbers,
+	placeholder,
+	rectangularSelection,
+	scrollPastEnd,
+} from '@codemirror/view'
 import type { FileKind } from './fileTypes'
+import { editorHighlightStyle, getLanguage } from './languages'
+import { parseRulerColumns, rulerExtension } from './ruler'
+import { preferences } from './useEditorStore'
+import { buildVimExtension, vimMode } from './vim'
+import {
+	countVimMatches,
+	runVimCommand,
+	type VimCommandResult,
+} from './vimSearch'
 
 export interface EditorHandle {
 	focus(): void
@@ -22,7 +55,7 @@ export interface EditorHandle {
 	replaceNext(): boolean
 	replaceAll(): boolean
 	setSearchQuery(query: SearchQuery): void
-	runVim(command: string, confirm: (prompt: string) => boolean): VimResult | { error: string }
+	runVim(command: string, confirm: (prompt: string) => boolean): VimCommandResult
 	hasSelection(): boolean
 	getSelectionText(): string
 	insertText(text: string): void
@@ -41,6 +74,11 @@ const emit = defineEmits<{
 	'update:modelValue': [value: string]
 }>()
 
+const ACCENT_VAR = 'var(--color-primary-element, var(--color-primary, #5c7c99))'
+const SELECTION_BG = `color-mix(in srgb, ${ACCENT_VAR} 55%, transparent)`
+const GUTTER_BG = 'color-mix(in srgb, var(--color-main-background) 90%,'
+	+ ' var(--color-main-text) 10%)'
+
 const host = ref<HTMLElement | null>(null)
 const languageCompartment = new Compartment()
 const lineNumbersCompartment = new Compartment()
@@ -51,11 +89,13 @@ const vimCompartment = new Compartment()
 let view: EditorView | null = null
 
 function buildRuler(): Extension {
-	const columns = preferences.rulerEnabled ? parseRulerColumns(preferences.rulerColumns) : []
+	const columns = preferences.rulerEnabled
+		? parseRulerColumns(preferences.rulerColumns)
+		: []
 	return rulerExtension(columns)
 }
 
-function buildTheme() {
+function buildTheme(): Extension {
 	return EditorView.theme({
 		'&': {
 			height: '100%',
@@ -78,7 +118,7 @@ function buildTheme() {
 			padding: '0 12px 0 6px',
 		},
 		'.cm-gutters': {
-			backgroundColor: 'color-mix(in srgb, var(--color-main-background) 90%, var(--color-main-text) 10%)',
+			backgroundColor: GUTTER_BG,
 			border: 'none',
 			color: 'var(--color-text-maxcontrast)',
 		},
@@ -90,7 +130,7 @@ function buildTheme() {
 			color: 'var(--typad-accent)',
 		},
 		'.cm-selectionBackground': {
-			backgroundColor: 'color-mix(in srgb, var(--color-primary-element, var(--color-primary, #5c7c99)) 55%, transparent)',
+			backgroundColor: SELECTION_BG,
 		},
 		'.cm-cursor': {
 			borderLeftColor: 'var(--typad-accent-deep)',
@@ -165,12 +205,18 @@ function buildState(doc: string): EditorState {
 		doc,
 		extensions: [
 			...baseExtensions,
-			lineNumbersCompartment.of(preferences.lineNumbers ? lineNumbers() : []),
-			wrapCompartment.of(preferences.wordWrap ? EditorView.lineWrapping : []),
+			lineNumbersCompartment.of(
+				preferences.lineNumbers ? lineNumbers() : [],
+			),
+			wrapCompartment.of(
+				preferences.wordWrap ? EditorView.lineWrapping : [],
+			),
 			languageCompartment.of(getLanguage(props.kind) ?? []),
 			themeCompartment.of(buildTheme()),
 			rulerCompartment.of(buildRuler()),
-			vimCompartment.of(preferences.vimMode ? buildVimExtension() : []),
+			vimCompartment.of(
+				preferences.vimMode ? buildVimExtension() : [],
+			),
 			syntaxHighlighting(editorHighlightStyle),
 			placeholder('Start writing…'),
 			scrollPastEnd(),
@@ -194,35 +240,55 @@ onMounted(() => {
 })
 
 watch(() => props.kind, (kind) => {
-	view?.dispatch({ effects: languageCompartment.reconfigure(getLanguage(kind) ?? []) })
+	view?.dispatch({
+		effects: languageCompartment.reconfigure(getLanguage(kind) ?? []),
+	})
 })
 
 watch(() => preferences.lineNumbers, (value) => {
-	view?.dispatch({ effects: lineNumbersCompartment.reconfigure(value ? lineNumbers() : []) })
+	view?.dispatch({
+		effects: lineNumbersCompartment.reconfigure(
+			value ? lineNumbers() : [],
+		),
+	})
 })
 
 watch(() => preferences.wordWrap, (value) => {
-	view?.dispatch({ effects: wrapCompartment.reconfigure(value ? EditorView.lineWrapping : []) })
+	view?.dispatch({
+		effects: wrapCompartment.reconfigure(
+			value ? EditorView.lineWrapping : [],
+		),
+	})
 })
 
 watch([() => preferences.zoom, () => preferences.fontFamily], () => {
-	view?.dispatch({ effects: themeCompartment.reconfigure(buildTheme()) })
+	view?.dispatch({
+		effects: themeCompartment.reconfigure(buildTheme()),
+	})
 })
 
 watch([() => preferences.rulerEnabled, () => preferences.rulerColumns], () => {
-	view?.dispatch({ effects: rulerCompartment.reconfigure(buildRuler()) })
+	view?.dispatch({
+		effects: rulerCompartment.reconfigure(buildRuler()),
+	})
 })
 
 watch(() => preferences.vimMode, (enabled) => {
 	if (!enabled) {
 		vimMode.value = 'normal'
 	}
-	view?.dispatch({ effects: vimCompartment.reconfigure(enabled ? buildVimExtension() : []) })
+	view?.dispatch({
+		effects: vimCompartment.reconfigure(
+			enabled ? buildVimExtension() : [],
+		),
+	})
 })
 
 watch(() => props.modelValue, (value) => {
 	if (view && value !== view.state.doc.toString()) {
-		view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } })
+		view.dispatch({
+			changes: { from: 0, to: view.state.doc.length, insert: value },
+		})
 	}
 })
 
@@ -242,9 +308,15 @@ function wrap(before: string, after: string, placeholder: string): void {
 	const selection = view.state.selection.main
 	const selected = view.state.sliceDoc(selection.from, selection.to)
 	const inner = selected || placeholder
+	const anchor = selection.from + before.length
+	const head = anchor + inner.length
 	view.dispatch({
-		changes: { from: selection.from, to: selection.to, insert: `${before}${inner}${after}` },
-		selection: { anchor: selection.from + before.length, head: selection.from + before.length + inner.length },
+		changes: {
+			from: selection.from,
+			to: selection.to,
+			insert: `${before}${inner}${after}`,
+		},
+		selection: { anchor, head },
 	})
 	view.focus()
 }
@@ -256,10 +328,15 @@ function lineStart(prefix: string, placeholder: string): void {
 	const { state } = view
 	const line = state.doc.lineAt(state.selection.main.head)
 	const existing = state.sliceDoc(line.from, line.to)
-	const insertText = existing.trim() === '' ? `${prefix}${placeholder}` : `${prefix}${existing}`
+	const insertText = existing.trim() === ''
+		? `${prefix}${placeholder}`
+		: `${prefix}${existing}`
 	view.dispatch({
 		changes: { from: line.from, to: line.to, insert: insertText },
-		selection: { anchor: line.from + prefix.length, head: line.from + insertText.length },
+		selection: {
+			anchor: line.from + prefix.length,
+			head: line.from + insertText.length,
+		},
 	})
 	view.focus()
 }
@@ -271,7 +348,10 @@ function goToLine(line: number): void {
 	const doc = view.state.doc
 	const target = Math.max(1, Math.min(line, doc.lines))
 	const pos = doc.line(target).from
-	view.dispatch({ selection: { anchor: pos }, effects: EditorView.scrollIntoView(pos, { y: 'center' }) })
+	view.dispatch({
+		selection: { anchor: pos },
+		effects: EditorView.scrollIntoView(pos, { y: 'center' }),
+	})
 	view.focus()
 }
 
@@ -279,35 +359,33 @@ function setQuery(query: SearchQuery): void {
 	view?.dispatch({ effects: setSearchQuery.of(query) })
 }
 
-function searchFindNext(): boolean {
+function runSearch(action: (editor: EditorView) => boolean): boolean {
 	if (!view || !getSearchQuery(view.state).valid) {
 		return false
 	}
-	return findNext(view)
+	return action(view)
+}
+
+function searchFindNext(): boolean {
+	return runSearch(findNext)
 }
 
 function searchFindPrevious(): boolean {
-	if (!view || !getSearchQuery(view.state).valid) {
-		return false
-	}
-	return findPrevious(view)
+	return runSearch(findPrevious)
 }
 
 function searchReplaceNext(): boolean {
-	if (!view || !getSearchQuery(view.state).valid) {
-		return false
-	}
-	return replaceNext(view)
+	return runSearch(replaceNext)
 }
 
 function searchReplaceAll(): boolean {
-	if (!view || !getSearchQuery(view.state).valid) {
-		return false
-	}
-	return replaceAll(view)
+	return runSearch(replaceAll)
 }
 
-function runVim(command: string, confirm: (prompt: string) => boolean): VimResult | { error: string } {
+function runVim(
+	command: string,
+	confirm: (prompt: string) => boolean,
+): VimCommandResult {
 	if (!view) {
 		return { error: 'Editor not ready' }
 	}
@@ -402,16 +480,28 @@ defineExpose({
 
 .typad-editor :deep(.cm-gutters) {
 	border: none !important;
-	background-color: color-mix(in srgb, var(--color-main-background) 90%, var(--color-main-text) 10%);
+	background-color: color-mix(
+		in srgb,
+		var(--color-main-background) 90%,
+		var(--color-main-text) 10%
+	);
 }
 
 .typad-editor :deep(.cm-selectionBackground) {
-	background-color: color-mix(in srgb, var(--color-primary-element, var(--color-primary, #5c7c99)) 55%, transparent) !important;
+	background-color: color-mix(
+		in srgb,
+		var(--color-primary-element, var(--color-primary, #5c7c99)) 55%,
+		transparent
+	) !important;
 }
 
 .typad-editor :deep(.cm-content)::selection,
 .typad-editor :deep(.cm-content) ::selection {
-	background: color-mix(in srgb, var(--color-primary-element, var(--color-primary, #5c7c99)) 55%, transparent) !important;
+	background: color-mix(
+		in srgb,
+		var(--color-primary-element, var(--color-primary, #5c7c99)) 55%,
+		transparent
+	) !important;
 	color: #ffffff !important;
 }
 </style>

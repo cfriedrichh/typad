@@ -4,11 +4,34 @@ export interface BibField {
 	value: string
 }
 
-export type BibItem =
-	| { kind: 'entry'; id: string; type: string; key: string; fields: BibField[] }
-	| { kind: 'string'; id: string; name: string; value: string }
-	| { kind: 'preamble'; id: string; value: string }
-	| { kind: 'raw'; id: string; text: string }
+export interface BibEntry {
+	kind: 'entry'
+	id: string
+	type: string
+	key: string
+	fields: BibField[]
+}
+
+export interface BibStringMacro {
+	kind: 'string'
+	id: string
+	name: string
+	value: string
+}
+
+export interface BibPreamble {
+	kind: 'preamble'
+	id: string
+	value: string
+}
+
+export interface BibRaw {
+	kind: 'raw'
+	id: string
+	text: string
+}
+
+export type BibItem = BibEntry | BibStringMacro | BibPreamble | BibRaw
 
 export interface BibEntryType {
 	/** Raw BibTeX type, e.g. `book`. */
@@ -20,34 +43,66 @@ export interface BibEntryType {
 	description: string
 }
 
+function entryType(
+	type: string,
+	name: string,
+	icon: string,
+	description: string,
+): BibEntryType {
+	return { type, name, icon, description }
+}
+
 /** Standard BibTeX entry types; anything else is treated as `misc`. */
 export const BIB_ENTRY_TYPES: BibEntryType[] = [
-	{ type: 'article', name: 'Article', icon: 'newspaper', description: 'An article from a journal or magazine' },
-	{ type: 'book', name: 'Book', icon: 'book', description: 'A book with a publisher' },
-	{ type: 'booklet', name: 'Booklet', icon: 'book-open', description: 'A bound work without a formal publisher' },
-	{ type: 'conference', name: 'Conference', icon: 'users', description: 'An article in conference proceedings' },
-	{ type: 'inbook', name: 'Book chapter', icon: 'book', description: 'A part of a book (chapter, section…)' },
-	{ type: 'incollection', name: 'Collection chapter', icon: 'book', description: 'A titled part of a larger collection' },
-	{ type: 'inproceedings', name: 'In proceedings', icon: 'file-lines', description: 'An article in conference proceedings' },
-	{ type: 'manual', name: 'Manual', icon: 'book', description: 'Technical or reference documentation' },
-	{ type: 'masterthesis', name: 'Master thesis', icon: 'graduation-cap', description: "A master's thesis" },
-	{ type: 'misc', name: 'Miscellaneous', icon: 'file', description: "Anything that doesn't fit another type" },
-	{ type: 'phdthesis', name: 'PhD thesis', icon: 'graduation-cap', description: 'A doctoral dissertation' },
-	{ type: 'proceedings', name: 'Proceedings', icon: 'users', description: 'The proceedings of a conference' },
-	{ type: 'techreport', name: 'Technical report', icon: 'file-lines', description: 'A report published by an institution' },
-	{ type: 'unpublished', name: 'Unpublished', icon: 'file', description: 'A work not formally published' },
-	{ type: 'software', name: 'Software', icon: 'code', description: 'Software, a program or library' },
-	{ type: 'dataset', name: 'Dataset', icon: 'database', description: 'A dataset or data collection' },
-	{ type: 'www', name: 'Web resource', icon: 'globe', description: 'A web resource (BibTeX convention)' },
-	{ type: 'mvbook', name: 'Multi-volume book', icon: 'book', description: 'A book published in multiple volumes' },
-	{ type: 'mvcollection', name: 'Multi-volume collection', icon: 'book', description: 'A multi-volume collection' },
-	{ type: 'suppbook', name: 'Supplementary book', icon: 'book', description: 'A supplementary part of a book' },
-	{ type: 'mvproceedings', name: 'Multi-volume proceedings', icon: 'users', description: 'Proceedings in multiple volumes' },
-	{ type: 'thesis', name: 'Thesis', icon: 'graduation-cap', description: 'A thesis (generic)' },
-	{ type: 'report', name: 'Report', icon: 'file-lines', description: 'A technical or research report' },
-	{ type: 'patent', name: 'Patent', icon: 'certificate', description: 'A granted patent' },
-	{ type: 'online', name: 'Online', icon: 'globe', description: 'An online resource' },
-	{ type: 'electronic', name: 'Electronic', icon: 'globe', description: 'An electronic resource' },
+	entryType('article', 'Article', 'newspaper',
+		'An article from a journal or magazine'),
+	entryType('book', 'Book', 'book', 'A book with a publisher'),
+	entryType('booklet', 'Booklet', 'book-open',
+		'A bound work without a formal publisher'),
+	entryType('conference', 'Conference', 'users',
+		'An article in conference proceedings'),
+	entryType('inbook', 'Book chapter', 'book',
+		'A part of a book (chapter, section…)'),
+	entryType('incollection', 'Collection chapter', 'book',
+		'A titled part of a larger collection'),
+	entryType('inproceedings', 'In proceedings', 'file-lines',
+		'An article in conference proceedings'),
+	entryType('manual', 'Manual', 'book',
+		'Technical or reference documentation'),
+	entryType('masterthesis', 'Master thesis', 'graduation-cap',
+		"A master's thesis"),
+	entryType('misc', 'Miscellaneous', 'file',
+		"Anything that doesn't fit another type"),
+	entryType('phdthesis', 'PhD thesis', 'graduation-cap',
+		'A doctoral dissertation'),
+	entryType('proceedings', 'Proceedings', 'users',
+		'The proceedings of a conference'),
+	entryType('techreport', 'Technical report', 'file-lines',
+		'A report published by an institution'),
+	entryType('unpublished', 'Unpublished', 'file',
+		'A work not formally published'),
+	entryType('software', 'Software', 'code',
+		'Software, a program or library'),
+	entryType('dataset', 'Dataset', 'database',
+		'A dataset or data collection'),
+	entryType('www', 'Web resource', 'globe',
+		'A web resource (BibTeX convention)'),
+	entryType('mvbook', 'Multi-volume book', 'book',
+		'A book published in multiple volumes'),
+	entryType('mvcollection', 'Multi-volume collection', 'book',
+		'A multi-volume collection'),
+	entryType('suppbook', 'Supplementary book', 'book',
+		'A supplementary part of a book'),
+	entryType('mvproceedings', 'Multi-volume proceedings', 'users',
+		'Proceedings in multiple volumes'),
+	entryType('thesis', 'Thesis', 'graduation-cap',
+		'A thesis (generic)'),
+	entryType('report', 'Report', 'file-lines',
+		'A technical or research report'),
+	entryType('patent', 'Patent', 'certificate', 'A granted patent'),
+	entryType('online', 'Online', 'globe', 'An online resource'),
+	entryType('electronic', 'Electronic', 'globe',
+		'An electronic resource'),
 ]
 
 const STANDARD_TYPES = new Set(BIB_ENTRY_TYPES.map((entry) => entry.type))
@@ -115,7 +170,7 @@ function splitTopLevel(text: string, delimiter: string): string[] {
 	return parts
 }
 
-/** Turn a raw field value (`{…}`, `"…"`, `a # b`, bare) into its inner text. */
+/** Turn a raw field value (`{…}`, `"…"`, `a # b`, bare) into inner text. */
 function parseValue(raw: string): string {
 	const trimmed = raw.trim()
 	if (trimmed === '') {
@@ -129,12 +184,15 @@ function parseValue(raw: string): string {
 		return trimmed.slice(1, -1)
 	}
 	if (trimmed.startsWith('"') && trimmed.endsWith('"')) {
-		return trimmed.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, '\\')
+		return trimmed
+			.slice(1, -1)
+			.replace(/\\"/g, '"')
+			.replace(/\\\\/g, '\\')
 	}
 	return trimmed
 }
 
-function parseEntry(type: string, inner: string): BibItem {
+function parseEntry(type: string, inner: string): BibEntry {
 	const parts = splitTopLevel(inner, ',')
 	const key = (parts.shift() ?? '').trim()
 	const fields: BibField[] = []
@@ -155,10 +213,18 @@ function parseStringMacro(inner: string): { name: string; value: string } {
 	if (eq === -1) {
 		return { name: inner.trim(), value: '' }
 	}
-	return { name: inner.slice(0, eq).trim(), value: parseValue(inner.slice(eq + 1).trim()) }
+	return {
+		name: inner.slice(0, eq).trim(),
+		value: parseValue(inner.slice(eq + 1).trim()),
+	}
 }
 
-function parseBlock(source: string, at: number): { item: BibItem; end: number } | null {
+interface ParsedBlock {
+	item: BibItem
+	end: number
+}
+
+function parseBlock(source: string, at: number): ParsedBlock | null {
 	const typeMatch = /^@(\w+)/.exec(source.slice(at))
 	if (!typeMatch) {
 		return null
@@ -179,14 +245,23 @@ function parseBlock(source: string, at: number): { item: BibItem; end: number } 
 	const end = close + 1
 
 	if (type === 'comment') {
-		return { item: { kind: 'raw', id: makeId(), text: source.slice(at, end) }, end }
+		return {
+			item: { kind: 'raw', id: makeId(), text: source.slice(at, end) },
+			end,
+		}
 	}
 	if (type === 'string') {
 		const macro = parseStringMacro(inner)
-		return { item: { kind: 'string', id: makeId(), name: macro.name, value: macro.value }, end }
+		return {
+			item: { kind: 'string', id: makeId(), name: macro.name, value: macro.value },
+			end,
+		}
 	}
 	if (type === 'preamble') {
-		return { item: { kind: 'preamble', id: makeId(), value: inner.trim() }, end }
+		return {
+			item: { kind: 'preamble', id: makeId(), value: inner.trim() },
+			end,
+		}
 	}
 	if (!STANDARD_TYPES.has(type)) {
 		type = 'misc'
@@ -237,7 +312,9 @@ export function serializeBib(items: BibItem[]): string {
 		} else if (item.kind === 'preamble') {
 			parts.push(`@preamble{${item.value}}`)
 		} else {
-			const fields = item.fields.map((field) => `  ${field.name} = {${field.value}}`).join(',\n')
+			const fields = item.fields
+				.map((field) => `  ${field.name} = {${field.value}}`)
+				.join(',\n')
 			parts.push(`@${item.type}{${item.key},\n${fields}\n}`)
 		}
 	}

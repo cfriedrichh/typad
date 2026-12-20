@@ -3,15 +3,22 @@
  * styles, images, other .typ files) from the document's Nextcloud directory,
  * so they can be sent to the compiler alongside the main source.
  */
-import { getClient, getRootPath } from '@nextcloud/files/dav'
+import { getClient } from '@nextcloud/files/dav'
+import { davPath, joinPath } from './dav'
 import type { CompileFile } from './typst'
 
-const TEXT_EXTENSIONS = new Set(['typ', 'bib', 'csl', 'json', 'yml', 'yaml', 'toml', 'txt', 'md', 'csv', 'tex', 'xml', 'css'])
+const TEXT_EXTENSIONS = new Set([
+	'typ', 'bib', 'csl', 'json', 'yml', 'yaml', 'toml', 'txt', 'md', 'csv',
+	'tex', 'xml', 'css',
+])
 
-function davPath(path: string): string {
-	const root = getRootPath().replace(/\/+$/, '')
-	const clean = path.startsWith('/') ? path : `/${path}`
-	return `${root}${clean}`
+interface DavEntry {
+	basename: string
+	type: 'file' | 'directory'
+}
+
+function extensionOf(name: string): string {
+	return name.split('.').pop()?.toLowerCase() ?? ''
 }
 
 function arrayBufferToBase64(buffer: ArrayBuffer): string {
@@ -24,36 +31,54 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
 	return btoa(binary)
 }
 
-interface DavEntry {
-	basename: string
-	type: 'file' | 'directory'
+async function readEntry(
+	client: ReturnType<typeof getClient>,
+	dir: string,
+	entry: DavEntry,
+): Promise<CompileFile> {
+	const path = davPath(joinPath(dir, entry.basename))
+	if (TEXT_EXTENSIONS.has(extensionOf(entry.basename))) {
+		const content = await client.getFileContents(path, { format: 'text' })
+		return {
+			name: entry.basename,
+			content: typeof content === 'string' ? content : String(content),
+			binary: false,
+		}
+	}
+	const buffer = await client.getFileContents(path, {
+		format: 'binary',
+	}) as ArrayBuffer
+	return {
+		name: entry.basename,
+		content: arrayBufferToBase64(buffer),
+		binary: true,
+	}
 }
 
 /**
  * List and read the sibling files of a document, excluding the document
  * itself. Returns an empty array on any failure (best effort).
  */
-export async function readProjectFiles(dir: string, mainName?: string): Promise<CompileFile[]> {
+export async function readProjectFiles(
+	dir: string,
+	mainName?: string,
+): Promise<CompileFile[]> {
 	try {
 		const client = getClient()
-		const entries = await client.getDirectoryContents(davPath(dir), { details: false }) as DavEntry[]
+		const entries = await client.getDirectoryContents(
+			davPath(dir),
+			{ details: false },
+		) as DavEntry[]
 		const files: CompileFile[] = []
 
 		for (const entry of entries) {
 			if (entry.type !== 'file' || entry.basename === mainName) {
 				continue
 			}
-			const ext = entry.basename.split('.').pop()?.toLowerCase() ?? ''
 			try {
-				if (TEXT_EXTENSIONS.has(ext)) {
-					const content = await client.getFileContents(davPath(`${dir}/${entry.basename}`), { format: 'text' })
-					files.push({ name: entry.basename, content: typeof content === 'string' ? content : String(content), binary: false })
-				} else {
-					const buffer = await client.getFileContents(davPath(`${dir}/${entry.basename}`), { format: 'binary' }) as ArrayBuffer
-					files.push({ name: entry.basename, content: arrayBufferToBase64(buffer), binary: true })
-				}
+				files.push(await readEntry(client, dir, entry))
 			} catch {
-				// skip unreadable files
+				// Skip unreadable files.
 			}
 		}
 

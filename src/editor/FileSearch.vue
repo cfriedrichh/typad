@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { getClient, getRootPath } from '@nextcloud/files/dav'
+import { getClient } from '@nextcloud/files/dav'
 import AppIcon from './AppIcon.vue'
+import { davPath, joinPath } from './dav'
 import { icons } from './icons'
 
 const props = defineProps<{
@@ -14,26 +15,31 @@ const emit = defineEmits<{
 	close: []
 }>()
 
+interface DavEntry {
+	basename: string
+	type: 'file' | 'directory'
+}
+
+interface SearchItem {
+	name: string
+	path: string
+	type: 'file' | 'directory'
+}
+
 const query = ref('')
-const results = ref<Array<{ name: string; path: string; type: 'file' | 'directory' }>>([])
+const results = ref<SearchItem[]>([])
 const input = ref<HTMLInputElement | null>(null)
 const selectedIndex = ref(0)
 
 const isGoto = computed(() => {
-	const q = query.value.trim()
-	return q.startsWith(':') && /^:\d+$/.test(q)
+	const value = query.value.trim()
+	return value.startsWith(':') && /^:\d+$/.test(value)
 })
 
 const gotoLine = computed(() => Number(query.value.trim().slice(1)))
 
-function davPath(path: string): string {
-	const root = getRootPath().replace(/\/+$/, '')
-	const clean = path.startsWith('/') ? path : `/${path}`
-	return `${root}${clean}`
-}
-
 async function load(): Promise<void> {
-	const q = query.value.trim()
+	const value = query.value.trim()
 	selectedIndex.value = 0
 	if (isGoto.value) {
 		results.value = []
@@ -42,10 +48,19 @@ async function load(): Promise<void> {
 	try {
 		const client = getClient()
 		const dir = props.directory || '/'
-		const contents = (await client.getDirectoryContents(davPath(dir), { details: false })) as Array<{ basename: string; filename: string; type: 'file' | 'directory' }>
+		const contents = await client.getDirectoryContents(
+			davPath(dir),
+			{ details: false },
+		) as DavEntry[]
+		const needle = value.toLowerCase()
 		results.value = contents
-			.filter((item) => !q || item.basename.toLowerCase().includes(q.toLowerCase()))
-			.map((item) => ({ name: item.basename, path: `${dir.replace(/\/$/, '')}/${item.basename}`, type: item.type === 'directory' ? 'directory' : 'file' }))
+			.filter((item) => !needle
+				|| item.basename.toLowerCase().includes(needle))
+			.map((item) => ({
+				name: item.basename,
+				path: joinPath(dir, item.basename),
+				type: item.type === 'directory' ? 'directory' : 'file',
+			}))
 			.slice(0, 50)
 	} catch {
 		results.value = []
@@ -54,14 +69,22 @@ async function load(): Promise<void> {
 
 function scrollSelectedIntoView(): void {
 	void nextTick(() => {
-		document.querySelector('.filesearch__item--active')?.scrollIntoView({ block: 'nearest' })
+		const active = document.querySelector('.filesearch__item--active')
+		active?.scrollIntoView({ block: 'nearest' })
 	})
+}
+
+function selectItem(item: SearchItem | undefined): void {
+	if (item) {
+		emit('open', item.path)
+	}
 }
 
 function onInputKeydown(event: KeyboardEvent): void {
 	if (event.key === 'ArrowDown') {
 		event.preventDefault()
-		selectedIndex.value = Math.min(selectedIndex.value + 1, results.value.length - 1)
+		const last = results.value.length - 1
+		selectedIndex.value = Math.min(selectedIndex.value + 1, last)
 		scrollSelectedIntoView()
 	} else if (event.key === 'ArrowUp') {
 		event.preventDefault()
@@ -73,12 +96,13 @@ function onInputKeydown(event: KeyboardEvent): void {
 			emit('goto-line', gotoLine.value)
 			return
 		}
-		const item = results.value[selectedIndex.value]
-		if (item) { emit('open', item.path) }
+		selectItem(results.value[selectedIndex.value])
 	} else if (event.key === 'Tab') {
 		event.preventDefault()
 		const item = results.value[selectedIndex.value]
-		if (item) { query.value = item.name }
+		if (item) {
+			query.value = item.name
+		}
 	} else if (event.key === 'Escape') {
 		emit('close')
 	}
@@ -97,10 +121,16 @@ watch(query, () => void load())
 		<div class="filesearch" role="dialog" aria-label="Search files">
 			<div class="filesearch__input">
 				<AppIcon :icon="icons.search" />
-				<input ref="input" v-model="query" placeholder="Search files in this folder (type :N to go to line)" @keydown="onInputKeydown" />
+				<input
+					ref="input"
+					v-model="query"
+					placeholder="Search files in this folder (type :N to go to line)"
+					@keydown="onInputKeydown" />
 			</div>
 			<div class="filesearch__results">
-				<div v-if="isGoto" class="filesearch__empty">Press Enter to go to line {{ gotoLine }}</div>
+				<div v-if="isGoto" class="filesearch__empty">
+					Press Enter to go to line {{ gotoLine }}
+				</div>
 				<div v-else-if="results.length === 0" class="filesearch__empty">No results</div>
 				<button
 					v-for="(item, index) in results"

@@ -6,8 +6,8 @@
  * .typ files) are compiled on the Nextcloud server itself — nothing leaves
  * the user's own instance.
  */
-import { generateUrl } from '@nextcloud/router'
 import { getRequestToken } from '@nextcloud/auth'
+import { generateUrl } from '@nextcloud/router'
 
 export interface CompileFile {
 	/** File name (basename), relative to the main document. */
@@ -18,7 +18,24 @@ export interface CompileFile {
 	binary: boolean
 }
 
-async function request(source: string, format: 'pdf' | 'svg', files: CompileFile[] = []): Promise<Response> {
+async function errorFromResponse(response: Response): Promise<Error> {
+	let message = `Typst compilation failed (HTTP ${response.status}).`
+	try {
+		const data = await response.json() as { error?: string }
+		if (data.error) {
+			message = data.error
+		}
+	} catch {
+		// Non-JSON error body: keep the HTTP status message.
+	}
+	return new Error(message)
+}
+
+async function request(
+	source: string,
+	format: 'pdf' | 'svg',
+	files: CompileFile[] = [],
+): Promise<Response> {
 	const response = await fetch(generateUrl('/apps/typad/compile'), {
 		method: 'POST',
 		headers: {
@@ -29,29 +46,26 @@ async function request(source: string, format: 'pdf' | 'svg', files: CompileFile
 	})
 
 	if (!response.ok) {
-		let message = `Typst compilation failed (HTTP ${response.status}).`
-		try {
-			const data = await response.json() as { error?: string }
-			if (data.error) {
-				message = data.error
-			}
-		} catch {
-			// non-JSON error body
-		}
-		throw new Error(message)
+		throw await errorFromResponse(response)
 	}
 
 	return response
 }
 
 /** Compile Typst source to a PDF buffer. Throws with diagnostics on error. */
-export async function compileTypstToPdf(source: string, files: CompileFile[] = []): Promise<Uint8Array> {
+export async function compileTypstToPdf(
+	source: string,
+	files: CompileFile[] = [],
+): Promise<Uint8Array> {
 	const response = await request(source, 'pdf', files)
 	return new Uint8Array(await response.arrayBuffer())
 }
 
 /** Compile Typst source to an SVG string (used by the live preview). */
-export async function compileTypstToSvg(source: string, files: CompileFile[] = []): Promise<string> {
+export async function compileTypstToSvg(
+	source: string,
+	files: CompileFile[] = [],
+): Promise<string> {
 	const response = await request(source, 'svg', files)
 	const data = await response.json() as { svg?: string }
 	return data.svg ?? ''

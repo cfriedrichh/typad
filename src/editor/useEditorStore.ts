@@ -23,8 +23,8 @@ export interface Preferences {
 
 const STORAGE_KEY = 'typad.preferences.v1'
 
-function load(): Preferences {
-	const defaults: Preferences = {
+function defaultPreferences(): Preferences {
+	return {
 		accent: getNextcloudAccent(),
 		lineNumbers: true,
 		wordWrap: true,
@@ -39,13 +39,18 @@ function load(): Preferences {
 		vimMode: false,
 		fontFamily: 'monospace',
 	}
+}
+
+function load(): Preferences {
+	const defaults = defaultPreferences()
 	try {
 		const raw = localStorage.getItem(STORAGE_KEY)
 		if (raw) {
-			return { ...defaults, ...(JSON.parse(raw) as Partial<Preferences>) }
+			const stored = JSON.parse(raw) as Partial<Preferences>
+			return { ...defaults, ...stored }
 		}
 	} catch {
-		// ignore malformed storage
+		// Ignore malformed storage.
 	}
 	return defaults
 }

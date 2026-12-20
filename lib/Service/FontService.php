@@ -37,9 +37,18 @@ class FontService {
 	public function listFonts(): array {
 		$fonts = [];
 		foreach ($this->getFontsFolder()->getDirectoryListing() as $file) {
-			$fonts[] = ['name' => $file->getName(), 'size' => $file->getSize()];
+			$fonts[] = [
+				'name' => $file->getName(),
+				'size' => $file->getSize(),
+			];
 		}
-		usort($fonts, static fn (array $a, array $b): int => strnatcasecmp($a['name'], $b['name']));
+		usort(
+			$fonts,
+			static fn (array $a, array $b): int => strnatcasecmp(
+				$a['name'],
+				$b['name'],
+			),
+		);
 		return $fonts;
 	}
 
@@ -57,7 +66,8 @@ class FontService {
 		}
 		$count = 0;
 		foreach ($files as $file) {
-			file_put_contents($dir . '/' . $file->getName(), $file->getContent());
+			$target = $dir . '/' . $file->getName();
+			file_put_contents($target, $file->getContent());
 			$count++;
 		}
 		return $count;
@@ -66,26 +76,14 @@ class FontService {
 	/** @throws \InvalidArgumentException */
 	public function store(string $name, string $content): void {
 		$name = $this->sanitizeName($name);
-		if ($name === '') {
-			throw new \InvalidArgumentException('Invalid font file name.');
-		}
-		$extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
-		if (!in_array($extension, self::ALLOWED_EXTENSIONS, true)) {
-			throw new \InvalidArgumentException('Only .ttf and .otf font files are supported.');
-		}
-		if ($content === '') {
-			throw new \InvalidArgumentException('The font file is empty.');
-		}
-		if (strlen($content) > self::MAX_SIZE) {
-			throw new \InvalidArgumentException('The font file is too large.');
-		}
+		$this->validateInput($name, $content);
 
 		$folder = $this->getFontsFolder();
 		if ($folder->fileExists($name)) {
 			$folder->getFile($name)->putContent($content);
-		} else {
-			$folder->newFile($name, $content);
+			return;
 		}
+		$folder->newFile($name, $content);
 	}
 
 	public function delete(string $name): void {
@@ -93,6 +91,25 @@ class FontService {
 		$folder = $this->getFontsFolder();
 		if ($name !== '' && $folder->fileExists($name)) {
 			$folder->getFile($name)->delete();
+		}
+	}
+
+	/** @throws \InvalidArgumentException */
+	private function validateInput(string $name, string $content): void {
+		if ($name === '') {
+			throw new \InvalidArgumentException('Invalid font file name.');
+		}
+		$extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+		if (!in_array($extension, self::ALLOWED_EXTENSIONS, true)) {
+			throw new \InvalidArgumentException(
+				'Only .ttf and .otf font files are supported.',
+			);
+		}
+		if ($content === '') {
+			throw new \InvalidArgumentException('The font file is empty.');
+		}
+		if (strlen($content) > self::MAX_SIZE) {
+			throw new \InvalidArgumentException('The font file is too large.');
 		}
 	}
 

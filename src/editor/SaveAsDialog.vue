@@ -62,8 +62,17 @@ onMounted(() => {
 			</div>
 
 			<div class="saveas__actions">
-				<button class="saveas__btn saveas__btn--ghost" @click="emit('close')">Cancel</button>
-				<button class="saveas__btn saveas__btn--primary" :disabled="!path.trim()" @click="submit">Save</button>
+				<button
+					class="saveas__btn saveas__btn--ghost"
+					@click="emit('close')">
+					Cancel
+				</button>
+				<button
+					class="saveas__btn saveas__btn--primary"
+					:disabled="!path.trim()"
+					@click="submit">
+					Save
+				</button>
 			</div>
 		</div>
 	</div>

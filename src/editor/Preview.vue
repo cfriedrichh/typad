@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, watch } from 'vue'
-import { compileTypstToSvg } from './typst'
+import { errorMessage } from './errors'
+import { renderMarkdown } from './markdown'
 import { readProjectFiles } from './projectFiles'
+import { compileTypstToSvg } from './typst'
 import { preferences } from './useEditorStore'
 import type { FileKind } from './fileTypes'
 
@@ -24,42 +26,22 @@ const loading = ref(false)
 const error = ref('')
 let timer: number | undefined
 
-function messageOf(error: unknown): string {
-	return error instanceof Error ? error.message : String(error)
-}
-
-function inline(text: string): string {
-	return text
-		.replace(/`([^`]+)`/g, '<code>$1</code>')
-		.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-		.replace(/\*([^*]+)\*/g, '<em>$1</em>')
-		.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>')
-}
-
-function renderMarkdown(source: string): string {
-	const esc = source.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-	let out = ''
-	let inList = false
-	for (const line of esc.split('\n')) {
-		const h = line.match(/^(#{1,6})\s+(.*)$/)
-		const ul = line.match(/^[-*]\s+(.*)$/)
-		if (h) {
-			if (inList) { out += '</ul>'; inList = false }
-			out += `<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`
-		} else if (ul) {
-			if (!inList) { out += '<ul>'; inList = true }
-			out += `<li>${inline(ul[1])}</li>`
-		} else {
-			if (inList) { out += '</ul>'; inList = false }
-			if (line.trim() === '') { continue }
-			out += `<p>${inline(line)}</p>`
-		}
+async function compileTypst(): Promise<void> {
+	loading.value = true
+	error.value = ''
+	try {
+		const files = await readProjectFiles(props.directory, props.mainName)
+		svg.value = await compileTypstToSvg(props.source, files)
+	} catch (err) {
+		const message = errorMessage(err)
+		error.value = message
+		emit('error', message)
+	} finally {
+		loading.value = false
 	}
-	if (inList) { out += '</ul>' }
-	return out
 }
 
-watch([() => props.source, () => props.visible, () => preferences.livePreview], () => {
+function refresh(): void {
 	window.clearTimeout(timer)
 	svg.value = ''
 	html.value = ''
@@ -72,27 +54,23 @@ watch([() => props.source, () => props.visible, () => preferences.livePreview], 
 		html.value = renderMarkdown(props.source)
 		return
 	}
-	if (props.kind !== 'typ') {
+	if (props.kind !== 'typ' || props.source.trim() === '') {
 		return
 	}
-	if (props.source.trim() === '') {
-		return
-	}
-	timer = window.setTimeout(async () => {
-		loading.value = true
-		error.value = ''
-		try {
-			const files = await readProjectFiles(props.directory, props.mainName)
-			svg.value = await compileTypstToSvg(props.source, files)
-		} catch (err) {
-			const message = messageOf(err)
-			error.value = message
-			emit('error', message)
-		} finally {
-			loading.value = false
-		}
+	timer = window.setTimeout(() => {
+		void compileTypst()
 	}, preferences.previewDelay)
-}, { immediate: true })
+}
+
+watch(
+	[
+		() => props.source,
+		() => props.visible,
+		() => preferences.livePreview,
+	],
+	refresh,
+	{ immediate: true },
+)
 
 onBeforeUnmount(() => window.clearTimeout(timer))
 </script>

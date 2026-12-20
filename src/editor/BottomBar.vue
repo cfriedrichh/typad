@@ -24,8 +24,17 @@ defineEmits<{
 <template>
 	<div class="bottombar">
 		<div class="bottombar__left">
-			<span v-if="preferences.vimMode" class="bottombar__mode" :style="{ background: vimModeInfo.color }">{{ vimModeInfo.label }}</span>
-			<span class="bottombar__status" :class="`bottombar__status--${statusKind}`">{{ status }}</span>
+			<span
+				v-if="preferences.vimMode"
+				class="bottombar__mode"
+				:style="{ background: vimModeInfo.color }">
+				{{ vimModeInfo.label }}
+			</span>
+			<span
+				class="bottombar__status"
+				:class="`bottombar__status--${statusKind}`">
+				{{ status }}
+			</span>
 		</div>
 
 		<div class="bottombar__right">

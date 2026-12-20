@@ -2,7 +2,13 @@ import { registerFileAction } from '@nextcloud/files'
 import type { IFileAction, INode } from '@nextcloud/files'
 import { generateUrl } from '@nextcloud/router'
 
-const OPEN_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M19 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h6l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2z"/></svg>`
+const OPEN_ICON_SVG = [
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16"',
+	' fill="currentColor">',
+	'<path d="M19 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h6l2 2h6a2 2 0 0 1 2 2v10a2',
+	' 2 0 0 1-2 2z"/>',
+	'</svg>',
+].join('')
 
 function isTypstFile(node: INode): boolean {
 	return node.type === 'file' && node.extension === 'typ'

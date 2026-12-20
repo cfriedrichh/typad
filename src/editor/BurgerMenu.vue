@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { exportBaseName, type MenuAction } from './menuActions'
 import { activeTab } from './tabs'
 
 const emit = defineEmits<{
@@ -26,7 +27,7 @@ function onClickOutside(event: MouseEvent) {
 onMounted(() => document.addEventListener('click', onClickOutside))
 onBeforeUnmount(() => document.removeEventListener('click', onClickOutside))
 
-function run(action: 'open' | 'save' | 'save-as' | 'download' | 'export-as' | 'export-to' | 'export-download' | 'reset-zoom' | 'settings') {
+function run(action: MenuAction): void {
 	emit('close')
 	emit(action as never)
 }
@@ -39,9 +40,24 @@ function run(action: 'open' | 'save' | 'save-as' | 'download' | 'export-as' | 'e
 		<button role="menuitem" :disabled="!activeTab" @click="run('save-as')">Save as…</button>
 		<button role="menuitem" :disabled="!activeTab" @click="run('download')">Download</button>
 		<div class="burger-menu__sep" />
-		<button role="menuitem" :disabled="activeTab?.kind !== 'typ'" @click="run('export-as')">Export as "{{ activeTab?.name?.replace(/\.(typ|bib|md)$/i, '') }}.pdf"</button>
-		<button role="menuitem" :disabled="activeTab?.kind !== 'typ'" @click="run('export-to')">Export to PDF…</button>
-		<button role="menuitem" :disabled="activeTab?.kind !== 'typ'" @click="run('export-download')">Export and download PDF</button>
+		<button
+			role="menuitem"
+			:disabled="activeTab?.kind !== 'typ'"
+			@click="run('export-as')">
+			Export as "{{ exportBaseName(activeTab?.name) }}.pdf"
+		</button>
+		<button
+			role="menuitem"
+			:disabled="activeTab?.kind !== 'typ'"
+			@click="run('export-to')">
+			Export to PDF…
+		</button>
+		<button
+			role="menuitem"
+			:disabled="activeTab?.kind !== 'typ'"
+			@click="run('export-download')">
+			Export and download PDF
+		</button>
 		<div class="burger-menu__sep" />
 		<button role="menuitem" @click="run('reset-zoom')">Reset zoom</button>
 		<button role="menuitem" @click="run('settings')">Settings</button>

@@ -26,12 +26,6 @@ Designed for students, researchers, and academics, Typad lets you write, edit, c
 - **Server-side compilation** — Compile Typst documents to PDF using a native Typst compiler running on your Nextcloud server.
 - **Privacy-focused workflow** — Your documents and compilation process remain within your own Nextcloud environment, without relying on an external compilation service.
 
-## Requirements
-
-Typad requires a compatible Nextcloud server and a server-side Typst compiler for PDF compilation.
-
-See the project repository for installation instructions and compatibility details.
-
 ## Project
 
 Typad is open source and available under the AGPL-3.0-or-later license.

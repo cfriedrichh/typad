@@ -2,30 +2,52 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import NcAppContent from '@nextcloud/vue/components/NcAppContent'
 import NcContent from '@nextcloud/vue/components/NcContent'
-import { FilePickerClosed, FilePickerType, getFilePickerBuilder, showError } from '@nextcloud/dialogs'
-import { getClient, getRootPath } from '@nextcloud/files/dav'
+import {
+	FilePickerClosed,
+	FilePickerType,
+	getFilePickerBuilder,
+	showError,
+} from '@nextcloud/dialogs'
+import { getClient } from '@nextcloud/files/dav'
 import AppIcon from './editor/AppIcon.vue'
 import BibEditor from './editor/BibEditor.vue'
 import BottomBar from './editor/BottomBar.vue'
-import ConsolePanel from './editor/ConsolePanel.vue'
-import Editor, { type EditorHandle } from './editor/Editor.vue'
-import SearchPanel from './editor/SearchPanel.vue'
-import CommandPalette, { type CommandActions } from './editor/CommandPalette.vue'
-import VimSearchPanel from './editor/VimSearchPanel.vue'
-import SaveAsDialog from './editor/SaveAsDialog.vue'
 import CitationModal from './editor/CitationModal.vue'
-import { closeCommandPalette, commandPaletteOpen, openCommandPalette, setOpenCommandPaletteHandler } from './editor/vim'
+import CommandPalette, { type CommandActions } from './editor/CommandPalette.vue'
+import ConsolePanel from './editor/ConsolePanel.vue'
+import { davPath } from './editor/dav'
+import Editor, { type EditorHandle } from './editor/Editor.vue'
+import { errorMessage } from './editor/errors'
 import FileSearch from './editor/FileSearch.vue'
-import FormattingBar, { type LineInsert, type WrapInsert } from './editor/FormattingBar.vue'
-import Preview from './editor/Preview.vue'
-import Settings from './editor/Settings.vue'
-import TopBar from './editor/TopBar.vue'
-import { icons } from './editor/icons'
 import { detectKind } from './editor/fileTypes'
-import { activeTab, closeTab, isDirty, markTabSaveError, markTabSaved, markTabSaving, openTab, updateTabContent, type EditorTab } from './editor/tabs'
-import { initPreferences, preferences } from './editor/useEditorStore'
-import { compileTypstToPdf } from './editor/typst'
+import FormattingBar, { type LineInsert, type WrapInsert } from './editor/FormattingBar.vue'
+import { icons } from './editor/icons'
+import Preview from './editor/Preview.vue'
 import { readProjectFiles } from './editor/projectFiles'
+import SaveAsDialog from './editor/SaveAsDialog.vue'
+import SearchPanel from './editor/SearchPanel.vue'
+import Settings from './editor/Settings.vue'
+import {
+	activeTab,
+	closeTab,
+	isDirty,
+	markTabSaveError,
+	markTabSaved,
+	markTabSaving,
+	openTab,
+	updateTabContent,
+	type EditorTab,
+} from './editor/tabs'
+import TopBar from './editor/TopBar.vue'
+import { compileTypstToPdf } from './editor/typst'
+import { initPreferences, preferences } from './editor/useEditorStore'
+import {
+	closeCommandPalette,
+	commandPaletteOpen,
+	openCommandPalette,
+	setOpenCommandPaletteHandler,
+} from './editor/vim'
+import VimSearchPanel from './editor/VimSearchPanel.vue'
 
 const editorRef = ref<EditorHandle | null>(null)
 
@@ -60,31 +82,34 @@ const currentDirectory = computed(() => {
 
 const status = computed(() => {
 	const tab = activeTab.value
-	if (!tab) { return 'No file open' }
-	if (tab.saveState === 'saving') { return 'Saving…' }
-	if (tab.saveState === 'error') { return 'Save failed' }
-	if (compiling.value) { return 'Compiling…' }
-	if (isDirty(tab)) { return 'Unsaved changes' }
-	return 'Saved'
+	if (!tab) {
+		return 'No file open'
+	}
+	if (tab.saveState === 'saving') {
+		return 'Saving…'
+	}
+	if (tab.saveState === 'error') {
+		return 'Save failed'
+	}
+	if (compiling.value) {
+		return 'Compiling…'
+	}
+	return isDirty(tab) ? 'Unsaved changes' : 'Saved'
 })
 
 const statusKind = computed(() => {
 	const tab = activeTab.value
-	if (!tab) { return 'idle' }
-	if (tab.saveState === 'error') { return 'error' }
-	if (tab.saveState === 'saving' || compiling.value) { return 'saving' }
+	if (!tab) {
+		return 'idle'
+	}
+	if (tab.saveState === 'error') {
+		return 'error'
+	}
+	if (tab.saveState === 'saving' || compiling.value) {
+		return 'saving'
+	}
 	return 'saved'
 })
-
-function messageOf(error: unknown): string {
-	return error instanceof Error ? error.message : String(error)
-}
-
-function davPath(path: string): string {
-	const root = getRootPath().replace(/\/+$/, '')
-	const clean = path.startsWith('/') ? path : `/${path}`
-	return `${root}${clean}`
-}
 
 function downloadBlob(blob: Blob, name: string): void {
 	const url = URL.createObjectURL(blob)
@@ -99,7 +124,10 @@ function downloadBlob(blob: Blob, name: string): void {
 
 async function openPath(path: string): Promise<void> {
 	try {
-		const result = await getClient().getFileContents(davPath(path), { format: 'text' })
+		const result = await getClient().getFileContents(
+			davPath(path),
+			{ format: 'text' },
+		)
 		const text = typeof result === 'string' ? result : String(result)
 		openTab(path, text)
 		previewVisible.value = canPreview.value
@@ -107,7 +135,7 @@ async function openPath(path: string): Promise<void> {
 		editorRef.value?.focus()
 	} catch (error) {
 		console.error('[typad] open failed:', error)
-		showError(`Could not open "${path}". ${messageOf(error)}`)
+		showError(`Could not open "${path}". ${errorMessage(error)}`)
 	}
 }
 
@@ -118,37 +146,49 @@ async function openPicker(): Promise<void> {
 			.allowDirectories(false)
 			.build()
 		const path = await picker.pick()
-		if (!path) { return }
+		if (!path) {
+			return
+		}
 		await openPath(path)
 	} catch (error) {
-		if (error instanceof FilePickerClosed) { return }
-		showError(`Could not open the file picker. ${messageOf(error)}`)
+		if (error instanceof FilePickerClosed) {
+			return
+		}
+		showError(`Could not open the file picker. ${errorMessage(error)}`)
 	}
 }
 
 async function save(): Promise<void> {
 	const tab = activeTab.value
-	if (!tab || tab.saveState === 'saving') { return }
+	if (!tab || tab.saveState === 'saving') {
+		return
+	}
 	markTabSaving(tab.id)
 	try {
 		await getClient().putFileContents(davPath(tab.path), tab.content)
 		markTabSaved(tab.id)
 	} catch (error) {
-		markTabSaveError(tab.id, messageOf(error))
+		markTabSaveError(tab.id, errorMessage(error))
 	}
 }
 
 function saveAs(): void {
 	const tab = activeTab.value
-	if (!tab) { return }
+	if (!tab) {
+		return
+	}
 	saveAsPath.value = `${currentDirectory.value}/${tab.name}`
 	saveAsOpen.value = true
 }
 
 async function doSaveAs(name: string): Promise<void> {
 	const tab = activeTab.value
-	if (!tab) { return }
-	const path = name.startsWith('/') ? name : `${currentDirectory.value}/${name}`
+	if (!tab) {
+		return
+	}
+	const path = name.startsWith('/')
+		? name
+		: `${currentDirectory.value}/${name}`
 	try {
 		await getClient().putFileContents(davPath(path), tab.content)
 		tab.path = path
@@ -158,7 +198,7 @@ async function doSaveAs(name: string): Promise<void> {
 		tab.kind = detectKind(path)
 		saveAsOpen.value = false
 	} catch (error) {
-		showError(`Could not save "${path}". ${messageOf(error)}`)
+		showError(`Could not save "${path}". ${errorMessage(error)}`)
 	}
 }
 
@@ -174,62 +214,80 @@ function insertCitation(text: string): void {
 
 function download(): void {
 	const tab = activeTab.value
-	if (!tab) { return }
+	if (!tab) {
+		return
+	}
 	downloadBlob(new Blob([tab.content], { type: 'text/plain' }), tab.name)
 }
 
 function pdfBasename(tab: EditorTab): string {
-	return `${tab.name.replace(/\.(typ|bib|md|markdown)$/i, '')}.pdf`
+	const base = tab.name.replace(/\.(typ|bib|md|markdown)$/i, '')
+	return `${base}.pdf`
+}
+
+async function compileCurrent(
+	onSuccess: (pdf: Uint8Array) => Promise<void> | void,
+): Promise<void> {
+	const tab = activeTab.value
+	if (!tab) {
+		return
+	}
+	compiling.value = true
+	try {
+		const files = await readProjectFiles(currentDirectory.value, tab.name)
+		const pdf = await compileTypstToPdf(tab.content, files)
+		await onSuccess(pdf)
+	} catch (error) {
+		onCompileError(errorMessage(error))
+	} finally {
+		compiling.value = false
+	}
 }
 
 async function compileAndDownload(name: string): Promise<void> {
-	const tab = activeTab.value
-	if (!tab) { return }
-	compiling.value = true
-	try {
-		const files = await readProjectFiles(currentDirectory.value, tab.name)
-		const pdf = await compileTypstToPdf(tab.content, files)
-		downloadBlob(new Blob([pdf as BlobPart], { type: 'application/pdf' }), name)
-	} catch (error) {
-		onCompileError(messageOf(error))
-	} finally {
-		compiling.value = false
-	}
+	await compileCurrent((pdf) => {
+		const blob = new Blob([pdf as BlobPart], { type: 'application/pdf' })
+		downloadBlob(blob, name)
+	})
 }
 
 async function compileAndSave(name: string): Promise<void> {
-	const tab = activeTab.value
-	if (!tab) { return }
-	compiling.value = true
-	try {
-		const files = await readProjectFiles(currentDirectory.value, tab.name)
-		const pdf = await compileTypstToPdf(tab.content, files)
-		const path = name.startsWith('/') ? name : `${currentDirectory.value}/${name}`
-		await getClient().putFileContents(davPath(path), pdf as unknown as Blob)
-	} catch (error) {
-		onCompileError(messageOf(error))
-	} finally {
-		compiling.value = false
-	}
+	await compileCurrent(async (pdf) => {
+		const path = name.startsWith('/')
+			? name
+			: `${currentDirectory.value}/${name}`
+		await getClient().putFileContents(
+			davPath(path),
+			pdf as unknown as Blob,
+		)
+	})
 }
 
 async function exportPdf(): Promise<void> {
 	const tab = activeTab.value
-	if (!tab || tab.kind !== 'typ') { return }
+	if (!tab || tab.kind !== 'typ') {
+		return
+	}
 	await compileAndDownload(pdfBasename(tab))
 }
 
 async function exportPdfAs(): Promise<void> {
 	const tab = activeTab.value
-	if (!tab || tab.kind !== 'typ') { return }
+	if (!tab || tab.kind !== 'typ') {
+		return
+	}
 	const name = window.prompt('PDF filename:', pdfBasename(tab))
-	if (!name) { return }
+	if (!name) {
+		return
+	}
 	await compileAndDownload(name.endsWith('.pdf') ? name : `${name}.pdf`)
 }
 
 async function exportAsBasename(): Promise<void> {
 	const tab = activeTab.value
-	if (!tab || tab.kind !== 'typ') { return }
+	if (!tab || tab.kind !== 'typ') {
+		return
+	}
 	await compileAndSave(pdfBasename(tab))
 }
 
@@ -264,7 +322,9 @@ function zoomBy(delta: number): void {
 
 function updateContent(content: string): void {
 	const tab = activeTab.value
-	if (tab) { updateTabContent(tab.id, content) }
+	if (tab) {
+		updateTabContent(tab.id, content)
+	}
 }
 
 function onInsert(spec: WrapInsert | LineInsert): void {
@@ -291,13 +351,17 @@ function gotoLine(line: number): void {
 
 function closeActiveTab(): void {
 	const tab = activeTab.value
-	if (tab) { closeTab(tab.id) }
+	if (tab) {
+		closeTab(tab.id)
+	}
 }
 
 const commandActions: CommandActions = {
 	closeTab: closeActiveTab,
 	save,
-	saveAndClose: () => { void save().then(closeActiveTab) },
+	saveAndClose: () => {
+		void save().then(closeActiveTab)
+	},
 	openPath: (path: string) => {
 		if (path.startsWith('/')) {
 			void openPath(path)
@@ -309,92 +373,197 @@ const commandActions: CommandActions = {
 	openFileSearch,
 	exportPdf,
 	togglePreview,
-	openSettings: () => { settingsOpen.value = true },
+	openSettings: () => {
+		settingsOpen.value = true
+	},
 	gotoLine,
-	undo: () => { editorRef.value?.undo() },
-	redo: () => { editorRef.value?.redo() },
+	undo: () => {
+		editorRef.value?.undo()
+	},
+	redo: () => {
+		editorRef.value?.redo()
+	},
 }
 
-function handleVimClipboard(event: KeyboardEvent, key: string): void {
-	if (key === 'c' || key === 'x') {
-		if (!editorRef.value?.hasSelection()) {
-			return
-		}
-		event.preventDefault()
-		event.stopPropagation()
-		const text = editorRef.value.getSelectionText()
-		if (navigator.clipboard) {
-			void navigator.clipboard.writeText(text)
-		}
-		if (key === 'x') {
-			editorRef.value.deleteSelection()
-		}
+function handleVimCopy(event: KeyboardEvent, cut: boolean): void {
+	if (!editorRef.value?.hasSelection()) {
 		return
 	}
 	event.preventDefault()
 	event.stopPropagation()
+	const text = editorRef.value.getSelectionText()
 	if (navigator.clipboard) {
-		void navigator.clipboard.readText()
-			.then((text) => { if (text) { editorRef.value?.insertText(text) } })
-			.catch(() => {})
+		void navigator.clipboard.writeText(text)
+	}
+	if (cut) {
+		editorRef.value.deleteSelection()
 	}
 }
 
+function handleVimClipboard(event: KeyboardEvent, key: string): void {
+	if (key === 'c' || key === 'x') {
+		handleVimCopy(event, key === 'x')
+		return
+	}
+	event.preventDefault()
+	event.stopPropagation()
+	if (!navigator.clipboard) {
+		return
+	}
+	void navigator.clipboard.readText()
+		.then((text) => {
+			if (text) {
+				editorRef.value?.insertText(text)
+			}
+		})
+		.catch(() => {})
+}
+
+const FORM_FIELD_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
+
+function isFormField(target: EventTarget | null): boolean {
+	const element = target as HTMLElement | null
+	return element !== null && FORM_FIELD_TAGS.has(element.tagName)
+}
+
+function closeOverlays(): void {
+	settingsOpen.value = false
+	fileSearchOpen.value = false
+	searchOpen.value = false
+	saveAsOpen.value = false
+	vimSearchOpen.value = false
+	citeOpen.value = false
+	closeCommandPalette()
+}
+
+function handleModKey(event: KeyboardEvent, key: string): boolean {
+	switch (key) {
+		case 's':
+			event.preventDefault()
+			if (event.shiftKey) {
+				void saveAs()
+			} else {
+				void save()
+			}
+			return true
+		case 'o':
+			event.preventDefault()
+			void openPicker()
+			return true
+		case 'p':
+			event.preventDefault()
+			openFileSearch()
+			return true
+		case 'f':
+			event.preventDefault()
+			searchOpen.value = true
+			return true
+		case ',':
+			event.preventDefault()
+			settingsOpen.value = true
+			return true
+		case 'e':
+			event.preventDefault()
+			if (event.shiftKey) {
+				void exportPdfAs()
+			} else {
+				void exportPdf()
+			}
+			return true
+		case 't':
+			event.preventDefault()
+			togglePreview()
+			return true
+		case 'w':
+			event.preventDefault()
+			closeActiveTab()
+			return true
+		case 'enter':
+			event.preventDefault()
+			void exportPdf()
+			return true
+		case '+':
+		case '=':
+			event.preventDefault()
+			zoomBy(10)
+			return true
+		case '-':
+			event.preventDefault()
+			zoomBy(-10)
+			return true
+		case '0':
+			event.preventDefault()
+			resetZoom()
+			return true
+		default:
+			return false
+	}
+}
+
+function handleAltKey(event: KeyboardEvent, key: string): boolean {
+	if (key === 'z') {
+		event.preventDefault()
+		preferences.wordWrap = !preferences.wordWrap
+		return true
+	}
+	if (key === 'n') {
+		event.preventDefault()
+		preferences.lineNumbers = !preferences.lineNumbers
+		return true
+	}
+	return false
+}
+
 function onKeydown(event: KeyboardEvent): void {
-	const target = event.target as HTMLElement
-	const isFormField = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')
-	const inEditor = target && target.closest('.cm-editor') !== null
+	const target = event.target as HTMLElement | null
+	const inEditor = target !== null && target.closest('.cm-editor') !== null
 	if (event.key === 'Escape') {
-		settingsOpen.value = false
-		fileSearchOpen.value = false
-		searchOpen.value = false
-		saveAsOpen.value = false
-		vimSearchOpen.value = false
-		citeOpen.value = false
-		closeCommandPalette()
+		closeOverlays()
 		return
 	}
 	// Only skip the shortcuts when typing in a real form field (Settings,
 	// search), not in the CodeMirror editor itself.
-	if (isFormField && !inEditor) { return }
+	if (isFormField(event.target) && !inEditor) {
+		return
+	}
 
 	const mod = event.ctrlKey || event.metaKey
 	const key = event.key.toLowerCase()
 
 	// In vim mode, keep the OS clipboard (Ctrl+C/V/X) working inside the editor.
-	if (preferences.vimMode && inEditor && mod && !event.altKey && !event.shiftKey && (key === 'c' || key === 'v' || key === 'x')) {
+	const vimClipboard = mod && !event.altKey && !event.shiftKey
+		&& (key === 'c' || key === 'v' || key === 'x')
+	if (preferences.vimMode && inEditor && vimClipboard) {
 		handleVimClipboard(event, key)
 		return
 	}
 
 	// In vim mode, Ctrl+<key> shortcuts are replaced by `:` commands. Ctrl+P
 	// (file search) and zoom stay available.
-	if (preferences.vimMode && mod && key !== 'p' && key !== '+' && key !== '=' && key !== '-' && key !== '0') {
+	const allowedInVim = key === 'p' || key === '+' || key === '='
+		|| key === '-' || key === '0'
+	if (preferences.vimMode && mod && !allowedInVim) {
 		return
 	}
 
-	if (mod && key === 's') { event.preventDefault(); event.shiftKey ? void saveAs() : void save() }
-	else if (mod && key === 'o') { event.preventDefault(); void openPicker() }
-	else if (mod && key === 'p') { event.preventDefault(); openFileSearch() }
-	else if (mod && key === 'f') { event.preventDefault(); searchOpen.value = true }
-	else if (mod && key === ',') { event.preventDefault(); settingsOpen.value = true }
-	else if (mod && key === 'e') { event.preventDefault(); event.shiftKey ? void exportPdfAs() : void exportPdf() }
-	else if (mod && key === 't') { event.preventDefault(); togglePreview() }
-	else if (mod && key === 'w') { event.preventDefault(); closeActiveTab() }
-	else if (mod && key === 'enter') { event.preventDefault(); void exportPdf() }
-	else if (event.altKey && key === 'z') { event.preventDefault(); preferences.wordWrap = !preferences.wordWrap }
-	else if (event.altKey && key === 'n') { event.preventDefault(); preferences.lineNumbers = !preferences.lineNumbers }
-	else if (mod && (key === '+' || key === '=')) { event.preventDefault(); zoomBy(10) }
-	else if (mod && key === '-') { event.preventDefault(); zoomBy(-10) }
-	else if (mod && key === '0') { event.preventDefault(); resetZoom() }
+	if (mod && handleModKey(event, key)) {
+		return
+	}
+	if (event.altKey && handleAltKey(event, key)) {
+		return
+	}
 }
 
 watch(() => activeTab.value?.content, () => {
-	if (!preferences.autosave) { return }
+	if (!preferences.autosave) {
+		return
+	}
 	window.clearTimeout(autosaveTimer)
 	autosaveTimer = window.setTimeout(() => {
 		const tab = activeTab.value
-		if (tab && isDirty(tab) && tab.saveState !== 'saving') { void save() }
+		if (tab && isDirty(tab) && tab.saveState !== 'saving') {
+			void save()
+		}
 	}, 1500)
 })
 
@@ -413,11 +582,14 @@ watch(vimSearchOpen, (open) => {
 onMounted(() => {
 	initPreferences()
 	window.addEventListener('keydown', onKeydown, true)
-	setOpenCommandPaletteHandler(() => { openCommandPalette() })
-	const initialPath = new URLSearchParams(window.location.search).get('file')
-		?? new URLSearchParams(window.location.search).get('path')
-		?? ''
-	if (initialPath) { void openPath(initialPath) }
+	setOpenCommandPaletteHandler(() => {
+		openCommandPalette()
+	})
+	const params = new URLSearchParams(window.location.search)
+	const initialPath = params.get('file') ?? params.get('path') ?? ''
+	if (initialPath) {
+		void openPath(initialPath)
+	}
 })
 
 onBeforeUnmount(() => {
@@ -438,8 +610,8 @@ onBeforeUnmount(() => {
 						</div>
 						<h1 class="empty__title">Write in Typst</h1>
 						<p class="empty__text">
-							Open a <code>.typ</code>, <code>.bib</code> or other text file from your Nextcloud files.
-							Documents compile privately on your own server.
+							Open a <code>.typ</code>, <code>.bib</code> or other text file from
+							your Nextcloud files. Documents compile privately on your own server.
 						</p>
 						<button class="empty__action" type="button" @click="openPicker">
 							<AppIcon :icon="icons.folder" />
@@ -465,7 +637,10 @@ onBeforeUnmount(() => {
 						@reset-zoom="resetZoom"
 						@settings="settingsOpen = true" />
 
-					<FormattingBar v-if="!zen && activeTab.kind === 'typ'" @insert="onInsert" @cite="citeOpen = true" />
+					<FormattingBar
+						v-if="!zen && activeTab.kind === 'typ'"
+						@insert="onInsert"
+						@cite="citeOpen = true" />
 
 					<div class="typad__main">
 						<div class="typad__source">
@@ -563,7 +738,11 @@ onBeforeUnmount(() => {
 }
 
 ::selection {
-	background: color-mix(in srgb, var(--color-primary-element, var(--color-primary, #5c7c99)) 55%, transparent) !important;
+	background: color-mix(
+		in srgb,
+		var(--color-primary-element, var(--color-primary, #5c7c99)) 55%,
+		transparent
+	) !important;
 	color: #ffffff !important;
 }
 

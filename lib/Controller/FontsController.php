@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Typad\Controller;
 
 use OCA\Typad\Service\FontService;
+use OCA\Typad\Util\JsonBody;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
@@ -44,20 +45,26 @@ class FontsController extends Controller {
 		}
 
 		$file = $this->request->getUploadedFile('file');
-		if ($file === null || (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-			return new JSONResponse(['ok' => false, 'error' => 'No file uploaded'], Http::STATUS_BAD_REQUEST);
+		if ($file === null) {
+			return $this->badRequest('No file uploaded');
+		}
+		$uploadError = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
+		if ($uploadError !== UPLOAD_ERR_OK) {
+			return $this->badRequest('No file uploaded');
 		}
 
 		$tmpName = $file['tmp_name'] ?? '';
-		$content = is_string($tmpName) && $tmpName !== '' ? file_get_contents($tmpName) : false;
+		$content = is_string($tmpName) && $tmpName !== ''
+			? file_get_contents($tmpName)
+			: false;
 		if ($content === false) {
-			return new JSONResponse(['ok' => false, 'error' => 'Could not read the uploaded file'], Http::STATUS_BAD_REQUEST);
+			return $this->badRequest('Could not read the uploaded file');
 		}
 
 		try {
 			$this->fonts->store((string) ($file['name'] ?? ''), $content);
 		} catch (\InvalidArgumentException $e) {
-			return new JSONResponse(['ok' => false, 'error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+			return $this->badRequest($e->getMessage());
 		}
 
 		return $this->response();
@@ -69,11 +76,10 @@ class FontsController extends Controller {
 			return $this->forbidden();
 		}
 
-		$raw = file_get_contents('php://input');
-		$data = $raw === false ? [] : json_decode($raw, true);
-		$name = is_array($data) && isset($data['name']) ? (string) $data['name'] : '';
+		$data = JsonBody::read();
+		$name = isset($data['name']) ? (string) $data['name'] : '';
 		if ($name === '') {
-			return new JSONResponse(['ok' => false, 'error' => 'No font name provided'], Http::STATUS_BAD_REQUEST);
+			return $this->badRequest('No font name provided');
 		}
 
 		$this->fonts->delete($name);
@@ -86,7 +92,18 @@ class FontsController extends Controller {
 	}
 
 	private function forbidden(): JSONResponse {
-		return new JSONResponse(['ok' => false, 'error' => 'Admin required'], Http::STATUS_FORBIDDEN);
+		return $this->errorResponse(
+			'Admin required',
+			Http::STATUS_FORBIDDEN,
+		);
+	}
+
+	private function badRequest(string $message): JSONResponse {
+		return $this->errorResponse($message, Http::STATUS_BAD_REQUEST);
+	}
+
+	private function errorResponse(string $message, int $status): JSONResponse {
+		return new JSONResponse(['ok' => false, 'error' => $message], $status);
 	}
 
 	private function response(): JSONResponse {

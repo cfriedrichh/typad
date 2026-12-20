@@ -2,16 +2,26 @@
 import { ref } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { icons } from './icons'
-import { preferences } from './useEditorStore'
-import { getNextcloudAccent } from './palette'
 import { TYPAD_LICENSE, TYPST_LICENSE } from './licenses'
+import { getNextcloudAccent } from './palette'
 import SystemFonts from './SystemFonts.vue'
+import { preferences } from './useEditorStore'
 
 const emit = defineEmits<{
 	close: []
 }>()
 
-const activeTab = ref<'editor' | 'compiler' | 'keys' | 'fonts' | 'about'>('editor')
+type SettingsTab = 'editor' | 'compiler' | 'keys' | 'fonts' | 'about'
+
+const TABS: Array<{ id: SettingsTab; label: string }> = [
+	{ id: 'editor', label: 'Editor' },
+	{ id: 'compiler', label: 'Compiler' },
+	{ id: 'keys', label: 'Key bindings' },
+	{ id: 'fonts', label: 'Fonts' },
+	{ id: 'about', label: 'About' },
+]
+
+const activeTab = ref<SettingsTab>('editor')
 
 function resetAccent(): void {
 	preferences.accent = getNextcloudAccent()
@@ -34,23 +44,25 @@ const KEYBINDINGS: Array<[string, string]> = [
 	['Alt+N', 'Toggle line numbers'],
 ]
 
-const FONT_OPTIONS: Array<{ value: 'monospace' | 'serif' | 'sans-serif'; label: string }> = [
+type FontFamily = 'monospace' | 'serif' | 'sans-serif'
+const FONT_OPTIONS: Array<{ value: FontFamily; label: string }> = [
 	{ value: 'monospace', label: 'Monospace' },
 	{ value: 'sans-serif', label: 'Sans-serif' },
 	{ value: 'serif', label: 'Serif' },
 ]
-
 </script>
 
 <template>
 	<div class="settings-overlay" @click.self="emit('close')">
 		<div class="settings" role="dialog" aria-label="Settings">
 			<div class="settings__tabs">
-				<button :class="{ 'settings__tab--active': activeTab === 'editor' }" @click="activeTab = 'editor'">Editor</button>
-				<button :class="{ 'settings__tab--active': activeTab === 'compiler' }" @click="activeTab = 'compiler'">Compiler</button>
-				<button :class="{ 'settings__tab--active': activeTab === 'keys' }" @click="activeTab = 'keys'">Key bindings</button>
-				<button :class="{ 'settings__tab--active': activeTab === 'fonts' }" @click="activeTab = 'fonts'">Fonts</button>
-				<button :class="{ 'settings__tab--active': activeTab === 'about' }" @click="activeTab = 'about'">About</button>
+				<button
+					v-for="tab in TABS"
+					:key="tab.id"
+					:class="{ 'settings__tab--active': activeTab === tab.id }"
+					@click="activeTab = tab.id">
+					{{ tab.label }}
+				</button>
 			</div>
 
 			<div class="settings__body">
@@ -58,9 +70,14 @@ const FONT_OPTIONS: Array<{ value: 'monospace' | 'serif' | 'sans-serif'; label: 
 					<div class="field">
 						<span class="field__label">Accent color</span>
 						<div class="accent-row">
-							<input v-model="preferences.accent" type="color" class="accent-input" />
+							<input
+								v-model="preferences.accent"
+								type="color"
+								class="accent-input" />
 							<span class="accent-value">{{ preferences.accent }}</span>
-							<button class="link-btn" type="button" @click="resetAccent">Reset to Nextcloud accent</button>
+							<button class="link-btn" type="button" @click="resetAccent">
+								Reset to Nextcloud accent
+							</button>
 						</div>
 					</div>
 
@@ -83,13 +100,17 @@ const FONT_OPTIONS: Array<{ value: 'monospace' | 'serif' | 'sans-serif'; label: 
 								v-for="option in FONT_OPTIONS"
 								:key="option.value"
 								class="font-chip"
-								:class="{ 'font-chip--active': preferences.fontFamily === option.value }"
+								:class="{
+									'font-chip--active': preferences.fontFamily === option.value,
+								}"
 								type="button"
 								@click="preferences.fontFamily = option.value">
 								{{ option.label }}
 							</button>
 						</div>
-						<span class="field__hint">The exact typeface follows your Nextcloud and browser settings.</span>
+						<span class="field__hint">
+							The exact typeface follows your Nextcloud and browser settings.
+						</span>
 					</div>
 
 					<label class="switch">
@@ -99,9 +120,19 @@ const FONT_OPTIONS: Array<{ value: 'monospace' | 'serif' | 'sans-serif'; label: 
 					</label>
 
 					<div v-if="preferences.rulerEnabled" class="field">
-						<label class="field__label" for="ruler-columns">Ruler column(s)</label>
-						<input id="ruler-columns" v-model="preferences.rulerColumns" type="text" placeholder="80 or 80,100" class="text-input" />
-						<span class="field__hint">Comma-separated character columns, e.g. <code>80</code> or <code>80,100</code>.</span>
+						<label class="field__label" for="ruler-columns">
+							Ruler column(s)
+						</label>
+						<input
+							id="ruler-columns"
+							v-model="preferences.rulerColumns"
+							type="text"
+							placeholder="80 or 80,100"
+							class="text-input" />
+						<span class="field__hint">
+							Comma-separated character columns, e.g.
+							<code>80</code> or <code>80,100</code>.
+						</span>
 					</div>
 
 					<label class="switch">
@@ -112,7 +143,9 @@ const FONT_OPTIONS: Array<{ value: 'monospace' | 'serif' | 'sans-serif'; label: 
 
 					<div class="field">
 						<span class="field__label">Indentation</span>
-						<span class="field__hint">Tabs (rendered as 4 spaces) — per the project's .editorconfig.</span>
+						<span class="field__hint">
+							Tabs (rendered as 4 spaces) — per the project's .editorconfig.
+						</span>
 					</div>
 				</section>
 
@@ -125,7 +158,12 @@ const FONT_OPTIONS: Array<{ value: 'monospace' | 'serif' | 'sans-serif'; label: 
 
 					<div class="field">
 						<span class="field__label">Preview compilation delay (ms)</span>
-						<input v-model.number="preferences.previewDelay" type="number" min="100" max="5000" step="50" />
+						<input
+							v-model.number="preferences.previewDelay"
+							type="number"
+							min="100"
+							max="5000"
+							step="50" />
 					</div>
 				</section>
 
@@ -137,9 +175,10 @@ const FONT_OPTIONS: Array<{ value: 'monospace' | 'serif' | 'sans-serif'; label: 
 					</label>
 					<p class="field__hint">
 						When enabled, modal editing replaces the <code>Ctrl+…</code> shortcuts.
-						<code>:</code> opens the command palette, <code>:w</code> saves, <code>:q</code> closes the tab,
-						<code>:s/…/…/g</code> searches &amp; replaces. <code>Ctrl+C</code>, <code>Ctrl+V</code> and
-						<code>Ctrl+P</code> keep working.
+						<code>:</code> opens the command palette, <code>:w</code> saves,
+						<code>:q</code> closes the tab, <code>:s/…/…/g</code> searches &amp;
+						replaces. <code>Ctrl+C</code>, <code>Ctrl+V</code> and <code>Ctrl+P</code>
+						keep working.
 					</p>
 					<dl v-if="!preferences.vimMode" class="keys">
 						<template v-for="[keys, label] in KEYBINDINGS" :key="keys">
@@ -155,10 +194,21 @@ const FONT_OPTIONS: Array<{ value: 'monospace' | 'serif' | 'sans-serif'; label: 
 
 				<section v-else class="settings__section">
 					<dl class="about">
-						<dt>Typad version</dt><dd>1.0.0</dd>
-						<dt>Typst compiler</dt><dd>0.15.1 (native)</dd>
-						<dt>Repository</dt><dd><a href="https://github.com/nshebang/typad" target="_blank" rel="noreferrer">github.com/nshebang/typad</a></dd>
-						<dt>Compiler type</dt><dd>Native server binary</dd>
+						<dt>Typad version</dt>
+						<dd>1.0.0</dd>
+						<dt>Typst compiler</dt>
+						<dd>0.15.1 (native)</dd>
+						<dt>Repository</dt>
+						<dd>
+							<a
+								href="https://github.com/nshebang/typad"
+								target="_blank"
+								rel="noreferrer">
+								github.com/nshebang/typad
+							</a>
+						</dd>
+						<dt>Compiler type</dt>
+						<dd>Native server binary</dd>
 					</dl>
 					<p class="field__hint">
 						Typad is privacy-focused and does not — and will never — send personal
@@ -176,7 +226,10 @@ const FONT_OPTIONS: Array<{ value: 'monospace' | 'serif' | 'sans-serif'; label: 
 				</section>
 			</div>
 
-			<button class="settings__close" v-tooltip="'Close (Esc)'" @click="emit('close')">
+			<button
+				class="settings__close"
+				v-tooltip="'Close (Esc)'"
+				@click="emit('close')">
 				<AppIcon :icon="icons.close" />
 			</button>
 		</div>
@@ -286,6 +339,7 @@ const FONT_OPTIONS: Array<{ value: 'monospace' | 'serif' | 'sans-serif'; label: 
 	outline: 2px solid var(--typad-accent-muted);
 	outline-offset: -1px;
 }
+
 .field .text-input {
 	padding: 6px 10px;
 	border: 1px solid var(--color-border);
@@ -305,7 +359,6 @@ const FONT_OPTIONS: Array<{ value: 'monospace' | 'serif' | 'sans-serif'; label: 
 .field code {
 	font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
-
 
 .accent-row {
 	display: flex;
@@ -420,7 +473,6 @@ const FONT_OPTIONS: Array<{ value: 'monospace' | 'serif' | 'sans-serif'; label: 
 	border-color: var(--typad-accent);
 	color: var(--typad-accent-deep);
 }
-
 
 .keys {
 	display: grid;

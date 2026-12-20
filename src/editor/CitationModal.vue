@@ -1,8 +1,14 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import {
+	loadBibliographyEntries,
+	parseBibliographies,
+	type BibEntryInfo,
+	type BibliographySource,
+} from './cite'
 import AppIcon from './AppIcon.vue'
+import { errorMessage } from './errors'
 import { icons } from './icons'
-import { loadBibliographyEntries, parseBibliographies, type BibEntryInfo, type BibliographySource } from './cite'
 
 const props = defineProps<{
 	source: string
@@ -38,16 +44,24 @@ const page = ref('')
 const chapter = ref('')
 
 const filteredEntries = computed(() => {
-	const q = entryQuery.value.trim().toLowerCase()
-	if (!q) {
+	const query = entryQuery.value.trim().toLowerCase()
+	if (!query) {
 		return entries.value
 	}
-	return entries.value.filter((entry) =>
-		[entry.key, entry.title, entry.author, entry.year].some((v) => v.toLowerCase().includes(q)),
-	)
+	return entries.value.filter((entry) => {
+		const haystack = [entry.key, entry.title, entry.author, entry.year]
+		return haystack.some((value) => value.toLowerCase().includes(query))
+	})
 })
 
-const selectedEntry = computed(() => entries.value.find((entry) => entry.key === selectedKey.value) ?? null)
+const selectedEntry = computed(() =>
+	entries.value.find((entry) => entry.key === selectedKey.value) ?? null,
+)
+
+function entrySubtitle(entry: BibEntryInfo): string {
+	const details = [entry.author, entry.year].filter(Boolean).join(', ')
+	return `${entry.key} · ${details || entry.type}`
+}
 
 const canInsert = computed(() => {
 	if (citeForm.value === 'page' && page.value.trim() === '') {
@@ -89,7 +103,7 @@ function chooseBib(bib: BibliographySource): void {
 			step.value = 'entry'
 		})
 		.catch((e) => {
-			error.value = e instanceof Error ? e.message : String(e)
+			error.value = errorMessage(e)
 		})
 		.finally(() => {
 			loading.value = false
@@ -119,7 +133,11 @@ onMounted(() => {
 		<div class="cite" role="dialog" aria-label="Insert citation">
 			<div class="cite__header">
 				<span class="cite__title">Insert citation</span>
-				<button class="cite__close" v-tooltip="'Close (Esc)'" aria-label="Close" @click="emit('close')">
+				<button
+					class="cite__close"
+					v-tooltip="'Close (Esc)'"
+					aria-label="Close"
+					@click="emit('close')">
 					<AppIcon :icon="icons.close" :size="14" />
 				</button>
 			</div>
@@ -128,14 +146,19 @@ onMounted(() => {
 				<div class="cite__notice">
 					<p class="cite__notice-title">No bibliography yet</p>
 					<p class="cite__hint">
-						Add a <code>#bibliography("file.bib")</code> call to your document first, then insert a citation.
+						Add a <code>#bibliography("file.bib")</code> call to your document
+						first, then insert a citation.
 					</p>
 				</div>
 			</div>
 
 			<div v-else-if="step === 'bibliography'" class="cite__body">
 				<p class="cite__label">Which bibliography?</p>
-				<button v-for="bib in bibliographies" :key="bib.path" class="cite__option" @click="chooseBib(bib)">
+				<button
+					v-for="bib in bibliographies"
+					:key="bib.path"
+					class="cite__option"
+					@click="chooseBib(bib)">
 					<AppIcon :icon="icons.folder" :size="14" />
 					<span class="cite__option-text">{{ bib.label }}</span>
 				</button>
@@ -144,7 +167,11 @@ onMounted(() => {
 			<div v-else-if="step === 'entry'" class="cite__body">
 				<div class="cite__row">
 					<button class="cite__back" @click="step = 'bibliography'">← Back</button>
-					<input v-model="entryQuery" class="cite__search" placeholder="Filter entries…" spellcheck="false" />
+					<input
+						v-model="entryQuery"
+						class="cite__search"
+						placeholder="Filter entries…"
+						spellcheck="false" />
 				</div>
 				<div v-if="loading" class="cite__hint">Loading entries…</div>
 				<div v-else-if="error" class="cite__error">{{ error }}</div>
@@ -155,9 +182,11 @@ onMounted(() => {
 						class="cite__entry"
 						@click="chooseEntry(entry.key)">
 						<span class="cite__entry-primary">{{ entry.title || entry.key }}</span>
-						<span class="cite__entry-secondary">{{ entry.key }} · {{ [entry.author, entry.year].filter(Boolean).join(', ') || entry.type }}</span>
+						<span class="cite__entry-secondary">{{ entrySubtitle(entry) }}</span>
 					</button>
-					<div v-if="filteredEntries.length === 0" class="cite__hint">No entries match.</div>
+					<div v-if="filteredEntries.length === 0" class="cite__hint">
+						No entries match.
+					</div>
 				</div>
 			</div>
 
@@ -182,7 +211,12 @@ onMounted(() => {
 
 				<div class="cite__preview"><code>{{ preview }}</code></div>
 
-				<button class="cite__insert" :disabled="!canInsert" @click="insert">Insert citation</button>
+				<button
+					class="cite__insert"
+					:disabled="!canInsert"
+					@click="insert">
+					Insert citation
+				</button>
 			</div>
 		</div>
 	</div>

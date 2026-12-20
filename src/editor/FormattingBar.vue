@@ -16,6 +16,23 @@ export interface LineInsert {
 	placeholder: string
 }
 
+interface WrapItem {
+	id: string
+	title: string
+	icon: string
+	before: string
+	after: string
+	placeholder: string
+}
+
+interface LineItem {
+	id: string
+	title: string
+	icon: string
+	prefix: string
+	placeholder: string
+}
+
 const emit = defineEmits<{
 	insert: [spec: WrapInsert | LineInsert]
 	cite: []
@@ -24,8 +41,10 @@ const emit = defineEmits<{
 const headingOpen = ref(false)
 const headingRoot = ref<HTMLElement | null>(null)
 
-function onClickOutside(event: MouseEvent) {
-	if (headingOpen.value && headingRoot.value && !headingRoot.value.contains(event.target as Node)) {
+function onClickOutside(event: MouseEvent): void {
+	const target = event.target as Node
+	if (headingOpen.value && headingRoot.value
+		&& !headingRoot.value.contains(target)) {
 		headingOpen.value = false
 	}
 }
@@ -33,30 +52,60 @@ function onClickOutside(event: MouseEvent) {
 onMounted(() => document.addEventListener('click', onClickOutside))
 onBeforeUnmount(() => document.removeEventListener('click', onClickOutside))
 
-function insertHeading(level: number): void {
-	headingOpen.value = false
-	emit('insert', { kind: 'line', prefix: `${'='.repeat(level)} `, placeholder: 'Heading' })
+function emitLine(prefix: string, placeholder: string): void {
+	emit('insert', { kind: 'line', prefix, placeholder })
 }
 
-const wrapItems: Array<{ id: string; title: string; icon: string; before: string; after: string; placeholder: string }> = [
-	{ id: 'bold', title: 'Bold', icon: icons.bold, before: '*', after: '*', placeholder: 'text' },
-	{ id: 'italic', title: 'Italic', icon: icons.italic, before: '_', after: '_', placeholder: 'text' },
-	{ id: 'underline', title: 'Underline', icon: icons.underline, before: '#underline[', after: ']', placeholder: 'text' },
-	{ id: 'strike', title: 'Strikethrough', icon: icons.strikethrough, before: '#strike[', after: ']', placeholder: 'text' },
-	{ id: 'code', title: 'Code', icon: icons.code, before: '`', after: '`', placeholder: 'code' },
-	{ id: 'math', title: 'Math formula', icon: icons.math, before: '$', after: '$', placeholder: 'x' },
-	{ id: 'quote', title: 'Quote', icon: icons.quote, before: '#quote[', after: ']', placeholder: 'quote' },
+function emitWrap(item: WrapItem): void {
+	emit('insert', {
+		kind: 'wrap',
+		before: item.before,
+		after: item.after,
+		placeholder: item.placeholder,
+	})
+}
+
+function insertHeading(level: number): void {
+	headingOpen.value = false
+	emitLine(`${'='.repeat(level)} `, 'Heading')
+}
+
+function wrapItem(
+	id: string,
+	title: string,
+	icon: string,
+	before: string,
+	after: string,
+	placeholder: string,
+): WrapItem {
+	return { id, title, icon, before, after, placeholder }
+}
+
+const wrapItems: WrapItem[] = [
+	wrapItem('bold', 'Bold', icons.bold, '*', '*', 'text'),
+	wrapItem('italic', 'Italic', icons.italic, '_', '_', 'text'),
+	wrapItem('underline', 'Underline', icons.underline,
+		'#underline[', ']', 'text'),
+	wrapItem('strike', 'Strikethrough', icons.strikethrough,
+		'#strike[', ']', 'text'),
+	wrapItem('code', 'Code', icons.code, '`', '`', 'code'),
+	wrapItem('math', 'Math formula', icons.math, '$', '$', 'x'),
+	wrapItem('quote', 'Quote', icons.quote, '#quote[', ']', 'quote'),
 ]
 
-const wrapItemsAfter: Array<{ id: string; title: string; icon: string; before: string; after: string; placeholder: string }> = [
-	{ id: 'link', title: 'Link', icon: icons.link, before: '#link("https://")[', after: ']', placeholder: 'label' },
-	{ id: 'image', title: 'Image', icon: icons.image, before: '#image("', after: '", width: 80%)', placeholder: 'image.png' },
-	{ id: 'label', title: 'Label', icon: icons.label, before: '<', after: '>', placeholder: 'label' },
+const wrapItemsAfter: WrapItem[] = [
+	wrapItem('link', 'Link', icons.link,
+		'#link("https://")[', ']', 'label'),
+	wrapItem('image', 'Image', icons.image,
+		'#image("', '", width: 80%)', 'image.png'),
+	wrapItem('label', 'Label', icons.label, '<', '>', 'label'),
 ]
 
-const lineItems: Array<{ id: string; title: string; icon: string; prefix: string; placeholder: string }> = [
-	{ id: 'bullet', title: 'Bullet list', icon: icons.list, prefix: '- ', placeholder: 'item' },
-	{ id: 'number', title: 'Numbered list', icon: icons.lineNumbers, prefix: '+ ', placeholder: 'item' },
+const lineItems: LineItem[] = [
+	{ id: 'bullet', title: 'Bullet list', icon: icons.list,
+		prefix: '- ', placeholder: 'item' },
+	{ id: 'number', title: 'Numbered list', icon: icons.lineNumbers,
+		prefix: '+ ', placeholder: 'item' },
 ]
 </script>
 
@@ -72,7 +121,11 @@ const lineItems: Array<{ id: string; title: string; icon: string; prefix: string
 				<AppIcon :icon="icons.header" />
 			</button>
 			<div v-if="headingOpen" class="heading__menu" role="menu">
-				<button v-for="level in [1, 2, 3, 4]" :key="level" role="menuitem" @click="insertHeading(level)">
+				<button
+					v-for="level in [1, 2, 3, 4]"
+					:key="level"
+					role="menuitem"
+					@click="insertHeading(level)">
 					Heading {{ level }}
 				</button>
 			</div>
@@ -84,7 +137,7 @@ const lineItems: Array<{ id: string; title: string; icon: string; prefix: string
 			class="fmt"
 			v-tooltip="item.title"
 			:aria-label="item.title"
-			@click="emit('insert', { kind: 'line', prefix: item.prefix, placeholder: item.placeholder })">
+			@click="emitLine(item.prefix, item.placeholder)">
 			<AppIcon :icon="item.icon" />
 		</button>
 
@@ -96,11 +149,15 @@ const lineItems: Array<{ id: string; title: string; icon: string; prefix: string
 			class="fmt"
 			v-tooltip="item.title"
 			:aria-label="item.title"
-			@click="emit('insert', { kind: 'wrap', before: item.before, after: item.after, placeholder: item.placeholder })">
+			@click="emitWrap(item)">
 			<AppIcon :icon="item.icon" />
 		</button>
 
-		<button class="fmt" v-tooltip="'Citation'" :aria-label="'Citation'" @click="emit('cite')">
+		<button
+			class="fmt"
+			v-tooltip="'Citation'"
+			:aria-label="'Citation'"
+			@click="emit('cite')">
 			<AppIcon :icon="icons.at" />
 		</button>
 
@@ -110,7 +167,7 @@ const lineItems: Array<{ id: string; title: string; icon: string; prefix: string
 			class="fmt"
 			v-tooltip="item.title"
 			:aria-label="item.title"
-			@click="emit('insert', { kind: 'wrap', before: item.before, after: item.after, placeholder: item.placeholder })">
+			@click="emitWrap(item)">
 			<AppIcon :icon="item.icon" />
 		</button>
 	</div>

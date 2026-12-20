@@ -25,7 +25,9 @@ const parsed = computed(() => {
 	return 'error' in result ? null : result
 })
 
-const hasReplacement = computed(() => (parsed.value ? parsed.value.replacement !== '' : false))
+const hasReplacement = computed(() =>
+	parsed.value !== null && parsed.value.replacement !== '',
+)
 
 function applyHighlight(): void {
 	if (!props.editor || !parsed.value) {
@@ -104,12 +106,24 @@ onMounted(() => {
 			</div>
 
 			<div class="vimsearch__row">
-				<span class="vimsearch__count">{{ count }} {{ count === 1 ? 'match' : 'matches' }}</span>
+				<span class="vimsearch__count">
+					{{ count }} {{ count === 1 ? 'match' : 'matches' }}
+				</span>
 				<span class="vimsearch__spacer" />
-				<button class="vimsearch__action" v-tooltip="'Previous match'" aria-label="Previous match" @mousedown.prevent @click="previous">
+				<button
+					class="vimsearch__action"
+					v-tooltip="'Previous match'"
+					aria-label="Previous match"
+					@mousedown.prevent
+					@click="previous">
 					<AppIcon :icon="icons.arrowUp" :size="14" />
 				</button>
-				<button class="vimsearch__action" v-tooltip="'Next match'" aria-label="Next match" @mousedown.prevent @click="next">
+				<button
+					class="vimsearch__action"
+					v-tooltip="'Next match'"
+					aria-label="Next match"
+					@mousedown.prevent
+					@click="next">
 					<AppIcon :icon="icons.arrowDown" :size="14" />
 				</button>
 				<button
@@ -120,7 +134,12 @@ onMounted(() => {
 					@click="doReplace">
 					Replace
 				</button>
-				<button class="vimsearch__action" v-tooltip="'Close (Esc)'" aria-label="Close" @mousedown.prevent @click="emit('close')">
+				<button
+					class="vimsearch__action"
+					v-tooltip="'Close (Esc)'"
+					aria-label="Close"
+					@mousedown.prevent
+					@click="emit('close')">
 					<AppIcon :icon="icons.close" :size="14" />
 				</button>
 			</div>

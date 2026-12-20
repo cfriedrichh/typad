@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { getClient, getRootPath } from '@nextcloud/files/dav'
+import { getClient } from '@nextcloud/files/dav'
 import AppIcon from './AppIcon.vue'
-import { icons } from './icons'
+import { davPath, joinPath } from './dav'
 import type { EditorHandle } from './Editor.vue'
+import { icons } from './icons'
 
 export interface CommandActions {
 	closeTab(): void
@@ -47,37 +48,111 @@ interface Suggestion {
 	completion: string | null
 }
 
+interface DavEntry {
+	basename: string
+	type: 'file' | 'directory'
+}
+
+interface PathMatch {
+	name: string
+	path: string
+	type: 'file' | 'directory'
+}
+
+const VIM_SEARCH_RE = /^(%|\d+(?:,\d+)?)?s\//
+const GOTO_RE = /^(?:goto\s+)?(\d+)$/
+const OPEN_PARTIAL_RE = /^(?:e|edit|open|o)\s+(.*)$/
+const OPEN_PATH_RE = /^(?:e|edit|open|o)\s+(.+)$/
+
 const command = ref('')
 const selectedIndex = ref(0)
 const status = ref('')
 const inputEl = ref<HTMLInputElement | null>(null)
-const pathMatches = ref<Array<{ name: string; path: string; type: 'file' | 'directory' }>>([])
+const pathMatches = ref<PathMatch[]>([])
 
-const defs = computed<CommandDef[]>(() => [
-	{ names: ['q', 'quit', 'close'], description: 'Close the current tab', hint: ':q', run: () => props.actions.closeTab() },
-	{ names: ['w', 'write', 'save'], description: 'Save the file', hint: ':w', run: () => props.actions.save() },
-	{ names: ['wq', 'x', 'exit'], description: 'Save and close the tab', hint: ':wq', run: () => props.actions.saveAndClose() },
-	{ names: ['e', 'edit', 'open', 'o'], description: 'Open a file (path relative to the current folder)', hint: ':e path', args: true, run: (arg) => (arg ? props.actions.openPath(arg) : props.actions.openFilePicker()) },
-	{ names: ['files', 'find', 'p'], description: 'Search files in the current folder', hint: ':files', run: () => props.actions.openFileSearch() },
-	...(props.canExport
-		? [{ names: ['export', 'pdf'], description: 'Export PDF and download', hint: ':export', run: () => props.actions.exportPdf() }]
-		: []),
-	{ names: ['preview', 'toggle'], description: 'Toggle live preview', hint: ':preview', run: () => props.actions.togglePreview() },
-	{ names: ['settings', 'set', 'options'], description: 'Open settings', hint: ':settings', run: () => props.actions.openSettings() },
-	{ names: ['goto'], description: 'Go to a line (or just type :N)', hint: ':goto 12', args: true, run: (arg) => props.actions.gotoLine(Number(arg)) },
-	{ names: ['undo', 'u'], description: 'Undo the last change', hint: ':undo', run: () => props.actions.undo() },
-	{ names: ['redo', 'red'], description: 'Redo the last undone change', hint: ':redo', run: () => props.actions.redo() },
-])
-
-function davPath(path: string): string {
-	const root = getRootPath().replace(/\/+$/, '')
-	const clean = path.startsWith('/') ? path : `/${path}`
-	return `${root}${clean}`
-}
+const defs = computed<CommandDef[]>(() => {
+	const exportDef: CommandDef = {
+		names: ['export', 'pdf'],
+		description: 'Export PDF and download',
+		hint: ':export',
+		run: () => props.actions.exportPdf(),
+	}
+	return [
+		{
+			names: ['q', 'quit', 'close'],
+			description: 'Close the current tab',
+			hint: ':q',
+			run: () => props.actions.closeTab(),
+		},
+		{
+			names: ['w', 'write', 'save'],
+			description: 'Save the file',
+			hint: ':w',
+			run: () => props.actions.save(),
+		},
+		{
+			names: ['wq', 'x', 'exit'],
+			description: 'Save and close the tab',
+			hint: ':wq',
+			run: () => props.actions.saveAndClose(),
+		},
+		{
+			names: ['e', 'edit', 'open', 'o'],
+			description: 'Open a file (path relative to the current folder)',
+			hint: ':e path',
+			args: true,
+			run: (arg) => {
+				if (arg) {
+					props.actions.openPath(arg)
+				} else {
+					props.actions.openFilePicker()
+				}
+			},
+		},
+		{
+			names: ['files', 'find', 'p'],
+			description: 'Search files in the current folder',
+			hint: ':files',
+			run: () => props.actions.openFileSearch(),
+		},
+		...(props.canExport ? [exportDef] : []),
+		{
+			names: ['preview', 'toggle'],
+			description: 'Toggle live preview',
+			hint: ':preview',
+			run: () => props.actions.togglePreview(),
+		},
+		{
+			names: ['settings', 'set', 'options'],
+			description: 'Open settings',
+			hint: ':settings',
+			run: () => props.actions.openSettings(),
+		},
+		{
+			names: ['goto'],
+			description: 'Go to a line (or just type :N)',
+			hint: ':goto 12',
+			args: true,
+			run: (arg) => props.actions.gotoLine(Number(arg)),
+		},
+		{
+			names: ['undo', 'u'],
+			description: 'Undo the last change',
+			hint: ':undo',
+			run: () => props.actions.undo(),
+		},
+		{
+			names: ['redo', 'red'],
+			description: 'Redo the last undone change',
+			hint: ':redo',
+			run: () => props.actions.redo(),
+		},
+	]
+})
 
 /** Returns the partial path when the input is `:e <partial>`, else null. */
 function openPartial(input: string): string | null {
-	const match = /^(?:e|edit|open|o)\s+(.*)$/.exec(input)
+	const match = OPEN_PARTIAL_RE.exec(input)
 	return match ? match[1].trim() : null
 }
 
@@ -85,12 +160,17 @@ async function loadPathMatches(partial: string): Promise<void> {
 	try {
 		const client = getClient()
 		const dir = props.directory || '/'
-		const contents = (await client.getDirectoryContents(davPath(dir), { details: false })) as Array<{ basename: string; type: 'file' | 'directory' }>
+		const contents = await client.getDirectoryContents(
+			davPath(dir),
+			{ details: false },
+		) as DavEntry[]
+		const needle = partial.toLowerCase()
 		pathMatches.value = contents
-			.filter((item) => !partial || item.basename.toLowerCase().startsWith(partial.toLowerCase()))
+			.filter((item) => !needle
+				|| item.basename.toLowerCase().startsWith(needle))
 			.map((item) => ({
 				name: item.basename,
-				path: `${dir.replace(/\/$/, '')}/${item.basename}`,
+				path: joinPath(dir, item.basename),
 				type: item.type === 'directory' ? 'directory' : 'file',
 			}))
 			.slice(0, 30)
@@ -99,69 +179,106 @@ async function loadPathMatches(partial: string): Promise<void> {
 	}
 }
 
-function suggestions(): Suggestion[] {
-	const q = command.value.trim()
-	const partial = openPartial(command.value)
-	if (partial !== null) {
-		const cmd = command.value.trim().split(/\s+/)[0] ?? 'e'
-		return pathMatches.value.map((item) => ({
-			label: `:${cmd} ${item.name}${item.type === 'directory' ? '/' : ''}`,
-			description: item.type === 'directory' ? 'Folder' : 'File',
-			run: () => { props.actions.openPath(item.path); emit('close') },
-			completion: `${cmd} ${item.name}`,
-		}))
+function suggestionFromDef(def: CommandDef): Suggestion {
+	return {
+		label: def.hint,
+		description: def.description,
+		run: () => {
+			def.run('')
+			emit('close')
+		},
+		completion: def.names[0] + (def.args ? ' ' : ''),
+	}
+}
+
+function buildPathSuggestions(): Suggestion[] {
+	const trimmed = command.value.trim()
+	const cmd = trimmed.split(/\s+/)[0] ?? 'e'
+	return pathMatches.value.map((item) => ({
+		label: `:${cmd} ${item.name}${item.type === 'directory' ? '/' : ''}`,
+		description: item.type === 'directory' ? 'Folder' : 'File',
+		run: () => {
+			props.actions.openPath(item.path)
+			emit('close')
+		},
+		completion: `${cmd} ${item.name}`,
+	}))
+}
+
+function buildSuggestions(): Suggestion[] {
+	const query = command.value.trim()
+	if (openPartial(command.value) !== null) {
+		return buildPathSuggestions()
 	}
 
 	const list: Suggestion[] = []
-	if (q === '') {
+	if (query === '') {
 		for (const def of defs.value) {
-			list.push({
-				label: def.hint,
-				description: def.description,
-				run: () => { def.run(''); emit('close') },
-				completion: def.names[0] + (def.args ? ' ' : ''),
-			})
+			list.push(suggestionFromDef(def))
 		}
-		list.push({ label: ':s/pattern/replacement/flags', description: 'Search & replace', run: null, completion: 's/' })
-		list.push({ label: ':N', description: 'Go to line N', run: null, completion: null })
+		list.push({
+			label: ':s/pattern/replacement/flags',
+			description: 'Search & replace',
+			run: null,
+			completion: 's/',
+		})
+		list.push({
+			label: ':N',
+			description: 'Go to line N',
+			run: null,
+			completion: null,
+		})
 		return list
 	}
 
-	if (/^(%|\d+(?:,\d+)?)?s\//.test(q)) {
-		list.push({ label: `:${q}`, description: 'Search & replace', run: () => { emit('vim-search', q); emit('close') }, completion: null })
+	if (VIM_SEARCH_RE.test(query)) {
+		list.push({
+			label: `:${query}`,
+			description: 'Search & replace',
+			run: () => {
+				emit('vim-search', query)
+				emit('close')
+			},
+			completion: null,
+		})
 	}
-	if (/^\d+$/.test(q)) {
-		list.push({ label: `:${q}`, description: 'Go to line', run: () => { props.actions.gotoLine(Number(q)); emit('close') }, completion: null })
+	if (/^\d+$/.test(query)) {
+		list.push({
+			label: `:${query}`,
+			description: 'Go to line',
+			run: () => {
+				props.actions.gotoLine(Number(query))
+				emit('close')
+			},
+			completion: null,
+		})
 	}
 	for (const def of defs.value) {
-		if (def.names.some((name) => name.startsWith(q))) {
-			list.push({
-				label: def.hint,
-				description: def.description,
-				run: () => { def.run(''); emit('close') },
-				completion: def.names[0] + (def.args ? ' ' : ''),
-			})
+		if (def.names.some((name) => name.startsWith(query))) {
+			list.push(suggestionFromDef(def))
 		}
 	}
 	return list
 }
 
+const suggestions = computed<Suggestion[]>(() => buildSuggestions())
+
 function tryExecute(input: string): boolean {
 	if (!input) {
 		return false
 	}
-	if (/^(%|\d+(?:,\d+)?)?s\//.test(input)) {
+	if (VIM_SEARCH_RE.test(input)) {
 		emit('vim-search', input)
 		emit('close')
 		return true
 	}
-	const gotoMatch = /^(?:goto\s+)?(\d+)$/.exec(input)
+	const gotoMatch = GOTO_RE.exec(input)
 	if (gotoMatch) {
 		props.actions.gotoLine(Number(gotoMatch[1]))
 		emit('close')
 		return true
 	}
-	const openMatch = /^(?:e|edit|open|o)\s+(.+)$/.exec(input)
+	const openMatch = OPEN_PATH_RE.exec(input)
 	if (openMatch) {
 		props.actions.openPath(openMatch[1].trim())
 		emit('close')
@@ -182,16 +299,21 @@ function runSuggestion(item: Suggestion): void {
 	}
 }
 
+function moveSelection(delta: number): void {
+	const list = suggestions.value
+	const next = selectedIndex.value + delta
+	selectedIndex.value = Math.max(0, Math.min(next, list.length - 1))
+	void scrollSelectedIntoView()
+}
+
 function onKeydown(event: KeyboardEvent): void {
-	const list = suggestions()
+	const list = suggestions.value
 	if (event.key === 'ArrowDown' && list.length > 0) {
 		event.preventDefault()
-		selectedIndex.value = Math.min(selectedIndex.value + 1, list.length - 1)
-		void scrollSelectedIntoView()
+		moveSelection(1)
 	} else if (event.key === 'ArrowUp' && list.length > 0) {
 		event.preventDefault()
-		selectedIndex.value = Math.max(selectedIndex.value - 1, 0)
-		void scrollSelectedIntoView()
+		moveSelection(-1)
 	} else if (event.key === 'Tab') {
 		event.preventDefault()
 		const selected = list[selectedIndex.value]
@@ -217,7 +339,8 @@ function onKeydown(event: KeyboardEvent): void {
 
 async function scrollSelectedIntoView(): Promise<void> {
 	await nextTick()
-	document.querySelector('.commandpalette__item--active')?.scrollIntoView({ block: 'nearest' })
+	const active = document.querySelector('.commandpalette__item--active')
+	active?.scrollIntoView({ block: 'nearest' })
 }
 
 watch(command, () => {
@@ -253,9 +376,13 @@ onMounted(() => {
 			</div>
 
 			<div class="commandpalette__results">
-				<div v-if="suggestions().length === 0" class="commandpalette__empty">No matching command</div>
+				<div
+					v-if="suggestions.length === 0"
+					class="commandpalette__empty">
+					No matching command
+				</div>
 				<button
-					v-for="(item, index) in suggestions()"
+					v-for="(item, index) in suggestions"
 					:key="item.label"
 					class="commandpalette__item"
 					:class="{ 'commandpalette__item--active': index === selectedIndex }"

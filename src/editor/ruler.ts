@@ -34,8 +34,10 @@ export function rulerExtension(columns: number[]): Extension {
 				this.wrap = document.createElement('div')
 				this.wrap.className = 'cm-ruler'
 				this.wrap.setAttribute('aria-hidden', 'true')
-				this.wrap.style.cssText =
-					'position:absolute;top:0;left:0;width:0;overflow:visible;pointer-events:none;z-index:2;'
+				this.wrap.style.cssText = [
+					'position:absolute;top:0;left:0;width:0;',
+					'overflow:visible;pointer-events:none;z-index:2;',
+				].join('')
 				this.view.scrollDOM.appendChild(this.wrap)
 				// Measure after the first layout pass so metrics are non-zero.
 				this.raf = requestAnimationFrame(() => this.render())
@@ -51,7 +53,8 @@ export function rulerExtension(columns: number[]): Extension {
 				const scrollRect = this.view.scrollDOM.getBoundingClientRect()
 				const contentRect = this.view.contentDOM.getBoundingClientRect()
 				// Layout offset (unaffected by horizontal scroll): gutter width.
-				const gutterWidth = contentRect.left - scrollRect.left + this.view.scrollDOM.scrollLeft
+				const gutterWidth = contentRect.left - scrollRect.left
+					+ this.view.scrollDOM.scrollLeft
 				// Span the whole document so the guides stay visible on every line
 				// as the editor scrolls vertically (height:100% would only cover
 				// the visible viewport).
@@ -60,9 +63,12 @@ export function rulerExtension(columns: number[]): Extension {
 				for (const column of columns) {
 					const line = document.createElement('div')
 					line.className = 'cm-ruler__line'
-					line.style.cssText =
-						'position:absolute;top:0;bottom:0;width:1px;background:var(--typad-accent-border);'
-					line.style.left = `${gutterWidth + LINE_PADDING_LEFT + column * charWidth}px`
+					line.style.cssText = [
+						'position:absolute;top:0;bottom:0;width:1px;',
+						'background:var(--typad-accent-border);',
+					].join('')
+					const left = gutterWidth + LINE_PADDING_LEFT + column * charWidth
+					line.style.left = `${left}px`
 					this.wrap.appendChild(line)
 				}
 			}

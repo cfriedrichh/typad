@@ -7,10 +7,17 @@ import { DefaultType, registerFileAction } from '@nextcloud/files'
 import type { IFileAction, INode } from '@nextcloud/files'
 import { generateUrl } from '@nextcloud/router'
 
-const OPEN_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M6 2a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6H6zm7 1.5L18.5 9H13V3.5z"/></svg>`
+const OPEN_ICON_SVG = [
+	'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16"',
+	' fill="currentColor">',
+	'<path d="M6 2a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6H6z',
+	'm7 1.5L18.5 9H13V3.5z"/>',
+	'</svg>',
+].join('')
 
 function isSupported(node: INode): boolean {
-	return String(node.type) === 'file' && (node.extension === 'typ' || node.extension === 'bib')
+	return String(node.type) === 'file'
+		&& (node.extension === 'typ' || node.extension === 'bib')
 }
 
 function getAction(): IFileAction {

@@ -5,6 +5,8 @@ export interface VimResult {
 	message: string
 }
 
+export type VimCommandResult = VimResult | { error: string }
+
 export interface VimSearchCommand {
 	range: 'current' | 'all' | { first: number; last: number }
 	pattern: string
@@ -32,8 +34,10 @@ function splitUnescaped(input: string, delimiter: string): string[] {
 	return parts
 }
 
-/** Parse a `[range]s/pattern/replacement/flags` command (without the leading `:`). */
-export function parseVimSearchCommand(input: string): VimSearchCommand | { error: string } {
+/** Parse a `[range]s/pattern/replacement/flags` command (no leading `:`). */
+export function parseVimSearchCommand(
+	input: string,
+): VimSearchCommand | { error: string } {
 	const trimmed = input.trim()
 	if (trimmed.length === 0) {
 		return { error: 'Type a command, e.g. %s/foo/bar/g' }
@@ -47,10 +51,11 @@ export function parseVimSearchCommand(input: string): VimSearchCommand | { error
 		if (token === '%') {
 			range = 'all'
 		} else if (token.includes(',')) {
-			const [a, b] = token.split(',').map(Number)
-			range = { first: a, last: b }
+			const [first, last] = token.split(',').map(Number)
+			range = { first, last }
 		} else {
-			range = { first: Number(token), last: Number(token) }
+			const line = Number(token)
+			range = { first: line, last: line }
 		}
 		rest = trimmed.slice(rangeMatch[0].length)
 	}
@@ -71,9 +76,12 @@ export function parseVimSearchCommand(input: string): VimSearchCommand | { error
 	return { range, pattern, replacement, flags }
 }
 
-/** Translate vim-style `\0`, `\1`…`\9` back-references into JS `$&`, `$1`… */
+/** Translate vim-style `\0`, `\1`…`\9` back-references to JS `$&`, `$1`… */
 function normalizeReplacement(replacement: string): string {
-	return replacement.replace(/\\([0-9])/g, (_match, digit: string) => (digit === '0' ? '$&' : `$${digit}`))
+	return replacement.replace(
+		/\\([0-9])/g,
+		(_match, digit: string) => (digit === '0' ? '$&' : `$${digit}`),
+	)
 }
 
 function plural(count: number, singular: string): string {
@@ -84,7 +92,11 @@ function caseInsensitive(flags: string): boolean {
 	return flags.includes('i') && !flags.includes('I')
 }
 
-function resolveRange(doc: Text, cursorLine: number, range: VimSearchCommand['range']): { from: number; to: number } {
+function resolveRange(
+	doc: Text,
+	cursorLine: number,
+	range: VimSearchCommand['range'],
+): { from: number; to: number } {
 	if (range === 'all') {
 		return { from: 0, to: doc.length }
 	}
@@ -104,7 +116,10 @@ interface Match {
 	replacement: string
 }
 
-function collectMatches(view: EditorView, command: string): { matches: Match[] } | { error: string } {
+function collectMatches(
+	view: EditorView,
+	command: string,
+): { matches: Match[] } | { error: string } {
 	const parsed = parseVimSearchCommand(command)
 	if ('error' in parsed) {
 		return parsed
@@ -121,7 +136,8 @@ function collectMatches(view: EditorView, command: string): { matches: Match[] }
 		regex = new RegExp(parsed.pattern, `gm${insensitive ? 'i' : ''}`)
 		single = new RegExp(parsed.pattern, `m${insensitive ? 'i' : ''}`)
 	} catch (error) {
-		return { error: `Invalid pattern: ${error instanceof Error ? error.message : String(error)}` }
+		const message = error instanceof Error ? error.message : String(error)
+		return { error: `Invalid pattern: ${message}` }
 	}
 
 	const replacement = normalizeReplacement(parsed.replacement)
@@ -143,6 +159,10 @@ function collectMatches(view: EditorView, command: string): { matches: Match[] }
 	return { matches }
 }
 
+function toChange(match: Match) {
+	return { from: match.from, to: match.to, insert: match.replacement }
+}
+
 /** Count matches of a `:s` command (respecting range and flags). */
 export function countVimMatches(view: EditorView, command: string): number {
 	const result = collectMatches(view, command)
@@ -156,7 +176,7 @@ export function runVimCommand(
 	view: EditorView,
 	command: string,
 	confirm: (prompt: string) => boolean,
-): VimResult | { error: string } {
+): VimCommandResult {
 	const parsed = parseVimSearchCommand(command)
 	if ('error' in parsed) {
 		return parsed
@@ -173,8 +193,8 @@ export function runVimCommand(
 
 	const flags = parsed.flags
 	const reportOnly = flags.includes('n')
-	// An empty replacement is treated as search-only (highlight + count), never
-	// an accidental delete.
+	// An empty replacement is treated as search-only (highlight + count),
+	// never an accidental delete.
 	const searchOnly = reportOnly || parsed.replacement === ''
 
 	if (searchOnly) {
@@ -189,8 +209,9 @@ export function runVimCommand(
 		let applied = 0
 		const changes = []
 		for (const match of matches) {
-			if (confirm(`Replace "${match.matched}" with "${match.replacement}"?`)) {
-				changes.push({ from: match.from, to: match.to, insert: match.replacement })
+			const prompt = `Replace "${match.matched}" with "${match.replacement}"?`
+			if (confirm(prompt)) {
+				changes.push(toChange(match))
 				applied++
 			}
 		}
@@ -203,7 +224,7 @@ export function runVimCommand(
 
 	const toReplace = flags.includes('g') ? matches : [matches[0]]
 	view.dispatch({
-		changes: toReplace.map((match) => ({ from: match.from, to: match.to, insert: match.replacement })),
+		changes: toReplace.map(toChange),
 		userEvent: flags.includes('g') ? 'input.replace.all' : 'input.replace',
 	})
 	return { message: `Replaced ${plural(toReplace.length, 'match')}` }

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import AppIcon from './AppIcon.vue'
-import { icons } from './icons'
+import { errorMessage } from './errors'
 import { deleteSystemFont, fetchSystemFonts, uploadSystemFont, type SystemFont } from './fonts'
+import { icons } from './icons'
 
 const fonts = ref<SystemFont[]>([])
 const admin = ref(false)
@@ -26,7 +27,7 @@ async function refresh(): Promise<void> {
 		admin.value = data.admin
 		fonts.value = data.fonts
 	} catch (e) {
-		error.value = e instanceof Error ? e.message : String(e)
+		error.value = errorMessage(e)
 	}
 }
 
@@ -46,7 +47,7 @@ async function onFile(event: Event): Promise<void> {
 		const data = await uploadSystemFont(file)
 		fonts.value = data.fonts
 	} catch (e) {
-		error.value = e instanceof Error ? e.message : String(e)
+		error.value = errorMessage(e)
 	} finally {
 		busy.value = false
 		input.value = ''
@@ -60,7 +61,7 @@ async function remove(name: string): Promise<void> {
 		const data = await deleteSystemFont(name)
 		fonts.value = data.fonts
 	} catch (e) {
-		error.value = e instanceof Error ? e.message : String(e)
+		error.value = errorMessage(e)
 	} finally {
 		busy.value = false
 	}
@@ -80,7 +81,12 @@ onMounted(() => {
 			<span v-else>Requires <code>.ttf</code> or <code>.otf</code>.</span>
 		</p>
 
-		<input ref="fileInput" type="file" accept=".ttf,.otf,font/ttf,font/otf" class="sysfonts__file" @change="onFile" />
+		<input
+			ref="fileInput"
+			type="file"
+			accept=".ttf,.otf,font/ttf,font/otf"
+			class="sysfonts__file"
+			@change="onFile" />
 
 		<button v-if="admin" class="sysfonts__upload" type="button" :disabled="busy" @click="pick">
 			<AppIcon :icon="icons.plus" :size="13" />

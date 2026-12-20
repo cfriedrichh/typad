@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\Typad\Controller;
 
 use OCA\Typad\Service\TypstService;
+use OCA\Typad\Util\JsonBody;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
@@ -25,24 +26,20 @@ class CompileController extends Controller {
 	/**
 	 * Compile a Typst source (and its sibling files) server-side.
 	 *
-	 * Expects a JSON body: { source, format: 'pdf'|'svg', files: [{name, content, binary}] }
+	 * Expects a JSON body:
+	 * { source, format: 'pdf'|'svg', files: [{name, content, binary}] }
 	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/compile')]
 	public function compile(): JSONResponse | DataDownloadResponse {
-		$raw = file_get_contents('php://input');
-		$data = $raw === false ? [] : json_decode($raw, true);
-		$data = is_array($data) ? $data : [];
+		$data = JsonBody::read();
 
 		$source = $data['source'] ?? null;
 		$format = $data['format'] ?? 'pdf';
-		$files = $data['files'] ?? [];
+		$files = is_array($data['files'] ?? null) ? $data['files'] : [];
 
 		if (!is_string($source) || $source === '') {
-			return new JSONResponse(['ok' => false, 'error' => 'No source provided'], Http::STATUS_BAD_REQUEST);
-		}
-		if (!is_array($files)) {
-			$files = [];
+			return $this->errorResponse('No source provided');
 		}
 
 		try {
@@ -54,7 +51,14 @@ class CompileController extends Controller {
 			$pdf = $this->typst->compileToPdf($source, $files);
 			return new DataDownloadResponse($pdf, 'document.pdf', 'application/pdf');
 		} catch (\Throwable $e) {
-			return new JSONResponse(['ok' => false, 'error' => $e->getMessage()], Http::STATUS_BAD_REQUEST);
+			return $this->errorResponse($e->getMessage());
 		}
+	}
+
+	private function errorResponse(string $message): JSONResponse {
+		return new JSONResponse(
+			['ok' => false, 'error' => $message],
+			Http::STATUS_BAD_REQUEST,
+		);
 	}
 }

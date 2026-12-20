@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import AppIcon from './AppIcon.vue'
 import { icons } from './icons'
+import { exportBaseName, type MenuAction } from './menuActions'
 import { activeId, activeTab, closeTab, reorderTab, setActiveTab, tabs } from './tabs'
 
 defineProps<{
@@ -36,7 +37,7 @@ function onClickOutside(event: MouseEvent) {
 onMounted(() => document.addEventListener('click', onClickOutside))
 onBeforeUnmount(() => document.removeEventListener('click', onClickOutside))
 
-function run(action: 'open' | 'save' | 'save-as' | 'download' | 'export-as' | 'export-to' | 'export-download' | 'reset-zoom' | 'settings') {
+function run(action: MenuAction): void {
 	menuOpen.value = false
 	emit(action as never)
 }
@@ -64,12 +65,37 @@ function onDrop(targetId: string) {
 			<div v-if="menuOpen" class="menu" role="menu">
 				<button role="menuitem" @click="run('open')">Open…</button>
 				<button role="menuitem" :disabled="!activeTab" @click="run('save')">Save</button>
-				<button role="menuitem" :disabled="!activeTab" @click="run('save-as')">Save as…</button>
-				<button role="menuitem" :disabled="!activeTab" @click="run('download')">Download</button>
+				<button
+					role="menuitem"
+					:disabled="!activeTab"
+					@click="run('save-as')">
+					Save as…
+				</button>
+				<button
+					role="menuitem"
+					:disabled="!activeTab"
+					@click="run('download')">
+					Download
+				</button>
 				<div class="menu__sep" />
-				<button role="menuitem" :disabled="activeTab?.kind !== 'typ'" @click="run('export-as')">Export as "{{ activeTab?.name?.replace(/\.(typ|bib|md)$/i, '') }}.pdf"</button>
-				<button role="menuitem" :disabled="activeTab?.kind !== 'typ'" @click="run('export-to')">Export to PDF…</button>
-				<button role="menuitem" :disabled="activeTab?.kind !== 'typ'" @click="run('export-download')">Export and download PDF</button>
+				<button
+					role="menuitem"
+					:disabled="activeTab?.kind !== 'typ'"
+					@click="run('export-as')">
+					Export as "{{ exportBaseName(activeTab?.name) }}.pdf"
+				</button>
+				<button
+					role="menuitem"
+					:disabled="activeTab?.kind !== 'typ'"
+					@click="run('export-to')">
+					Export to PDF…
+				</button>
+				<button
+					role="menuitem"
+					:disabled="activeTab?.kind !== 'typ'"
+					@click="run('export-download')">
+					Export and download PDF
+				</button>
 				<div class="menu__sep" />
 				<button role="menuitem" @click="run('reset-zoom')">Reset zoom</button>
 				<button role="menuitem" @click="run('settings')">Settings</button>
@@ -110,7 +136,10 @@ function onDrop(targetId: string) {
 				@click="$emit('toggle-preview')">
 				<AppIcon :icon="icons.eye" />
 			</button>
-			<button class="topbar__action" v-tooltip="'Settings (Ctrl+,)'" @click="$emit('open-settings')">
+			<button
+				class="topbar__action"
+				v-tooltip="'Settings (Ctrl+,)'"
+				@click="$emit('open-settings')">
 				<AppIcon :icon="icons.settings" />
 			</button>
 		</div>

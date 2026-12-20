@@ -1,8 +1,17 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import {
+	BIB_ENTRY_TYPES,
+	makeId,
+	parseBib,
+	serializeBib,
+	type BibEntry,
+	type BibItem,
+	type BibPreamble,
+	type BibStringMacro,
+} from './bib'
 import AppIcon from './AppIcon.vue'
 import { icons } from './icons'
-import { BIB_ENTRY_TYPES, makeId, parseBib, serializeBib, type BibItem } from './bib'
 
 const props = defineProps<{
 	modelValue: string
@@ -18,9 +27,15 @@ const addOpen = ref(false)
 const addRoot = ref<HTMLElement | null>(null)
 let emitting = false
 
-const entries = computed(() => items.value.filter((item): item is Extract<BibItem, { kind: 'entry' }> => item.kind === 'entry'))
-const stringMacros = computed(() => items.value.filter((item): item is Extract<BibItem, { kind: 'string' }> => item.kind === 'string'))
-const preambles = computed(() => items.value.filter((item): item is Extract<BibItem, { kind: 'preamble' }> => item.kind === 'preamble'))
+const entries = computed(() =>
+	items.value.filter((item): item is BibEntry => item.kind === 'entry'),
+)
+const stringMacros = computed(() =>
+	items.value.filter((item): item is BibStringMacro => item.kind === 'string'),
+)
+const preambles = computed(() =>
+	items.value.filter((item): item is BibPreamble => item.kind === 'preamble'),
+)
 
 watch(() => props.modelValue, (value) => {
 	if (emitting) {
@@ -33,7 +48,9 @@ function commit(): void {
 	const text = serializeBib(items.value)
 	emitting = true
 	emit('update:modelValue', text)
-	nextTick(() => { emitting = false })
+	nextTick(() => {
+		emitting = false
+	})
 }
 
 function addBlock(type: string): void {
@@ -49,7 +66,8 @@ function addBlock(type: string): void {
 }
 
 function onClickOutside(event: MouseEvent): void {
-	if (addOpen.value && addRoot.value && !addRoot.value.contains(event.target as Node)) {
+	const target = event.target as Node
+	if (addOpen.value && addRoot.value && !addRoot.value.contains(target)) {
 		addOpen.value = false
 	}
 }
@@ -72,17 +90,22 @@ function removeBlock(id: string): void {
 	commit()
 }
 
+function findEntry(entryId: string): BibEntry | undefined {
+	const item = items.value.find((candidate) => candidate.id === entryId)
+	return item?.kind === 'entry' ? item : undefined
+}
+
 function addField(entryId: string): void {
-	const entry = items.value.find((item) => item.id === entryId)
-	if (entry && entry.kind === 'entry') {
+	const entry = findEntry(entryId)
+	if (entry) {
 		entry.fields.push({ id: makeId(), name: 'field', value: '' })
 		commit()
 	}
 }
 
 function removeField(entryId: string, fieldId: string): void {
-	const entry = items.value.find((item) => item.id === entryId)
-	if (entry && entry.kind === 'entry') {
+	const entry = findEntry(entryId)
+	if (entry) {
 		entry.fields = entry.fields.filter((field) => field.id !== fieldId)
 		commit()
 	}
@@ -93,7 +116,10 @@ function removeField(entryId: string, fieldId: string): void {
 	<div class="bib">
 		<div class="bib__toolbar">
 			<div ref="addRoot" class="bib__addwrap">
-				<button class="bib__toolbar-btn bib__toolbar-btn--primary" :class="{ 'bib__toolbar-btn--active': addOpen }" @click="addOpen = !addOpen">
+				<button
+					class="bib__toolbar-btn bib__toolbar-btn--primary"
+					:class="{ 'bib__toolbar-btn--active': addOpen }"
+					@click="addOpen = !addOpen">
 					<AppIcon :icon="icons.plus" :size="13" />
 					Add block
 				</button>
@@ -115,8 +141,13 @@ function removeField(entryId: string, fieldId: string): void {
 					</button>
 				</div>
 			</div>
-			<button class="bib__toolbar-btn" :class="{ 'bib__toolbar-btn--active': macrosOpen }" @click="macrosOpen = !macrosOpen">
-				<AppIcon :icon="macrosOpen ? icons.chevronDown : icons.chevronRight" :size="13" />
+			<button
+				class="bib__toolbar-btn"
+				:class="{ 'bib__toolbar-btn--active': macrosOpen }"
+				@click="macrosOpen = !macrosOpen">
+				<AppIcon
+					:icon="macrosOpen ? icons.chevronDown : icons.chevronRight"
+					:size="13" />
 				Macros
 			</button>
 		</div>
@@ -136,22 +167,44 @@ function removeField(entryId: string, fieldId: string): void {
 				</div>
 			</div>
 
-			<div v-if="stringMacros.length === 0 && preambles.length === 0" class="bib__empty">No macros</div>
+			<div
+				v-if="stringMacros.length === 0 && preambles.length === 0"
+				class="bib__empty">
+				No macros
+			</div>
 
 			<div v-for="macro in stringMacros" :key="macro.id" class="bib__macro">
 				<span class="bib__macro-type">@string</span>
-				<input v-model="macro.name" class="bib__macro-name" aria-label="Macro name" @input="commit" />
+				<input
+					v-model="macro.name"
+					class="bib__macro-name"
+					aria-label="Macro name"
+					@input="commit" />
 				<span class="bib__eq">=</span>
-				<input v-model="macro.value" class="bib__macro-value" aria-label="Macro value" @input="commit" />
-				<button class="bib__icon-btn" v-tooltip="'Remove macro'" @click="removeBlock(macro.id)">
+				<input
+					v-model="macro.value"
+					class="bib__macro-value"
+					aria-label="Macro value"
+					@input="commit" />
+				<button
+					class="bib__icon-btn"
+					v-tooltip="'Remove macro'"
+					@click="removeBlock(macro.id)">
 					<AppIcon :icon="icons.close" :size="12" />
 				</button>
 			</div>
 
 			<div v-for="macro in preambles" :key="macro.id" class="bib__macro">
 				<span class="bib__macro-type">@preamble</span>
-				<input v-model="macro.value" class="bib__macro-value" aria-label="Preamble value" @input="commit" />
-				<button class="bib__icon-btn" v-tooltip="'Remove macro'" @click="removeBlock(macro.id)">
+				<input
+					v-model="macro.value"
+					class="bib__macro-value"
+					aria-label="Preamble value"
+					@input="commit" />
+				<button
+					class="bib__icon-btn"
+					v-tooltip="'Remove macro'"
+					@click="removeBlock(macro.id)">
 					<AppIcon :icon="icons.close" :size="12" />
 				</button>
 			</div>
@@ -161,33 +214,64 @@ function removeField(entryId: string, fieldId: string): void {
 			<div v-for="entry in entries" :key="entry.id" class="bib__block">
 				<div class="bib__block-head">
 					<span class="bib__at">@</span>
-					<input v-model="entry.type" class="bib__type-input" aria-label="Entry type" @input="commit" />
+					<input
+						v-model="entry.type"
+						class="bib__type-input"
+						aria-label="Entry type"
+						@input="commit" />
 					<span class="bib__brace">{</span>
-					<input v-model="entry.key" class="bib__key-input" aria-label="Entry key" @input="commit" />
+					<input
+						v-model="entry.key"
+						class="bib__key-input"
+						aria-label="Entry key"
+						@input="commit" />
 					<span class="bib__brace">}</span>
 					<span class="bib__spacer" />
-					<button class="bib__icon-btn" v-tooltip="'Add field'" @click="addField(entry.id)">
+					<button
+						class="bib__icon-btn"
+						v-tooltip="'Add field'"
+						@click="addField(entry.id)">
 						<AppIcon :icon="icons.plus" :size="13" />
 					</button>
-					<button class="bib__icon-btn bib__icon-btn--danger" v-tooltip="'Remove block'" @click="removeBlock(entry.id)">
+					<button
+						class="bib__icon-btn bib__icon-btn--danger"
+						v-tooltip="'Remove block'"
+						@click="removeBlock(entry.id)">
 						<AppIcon :icon="icons.trash" :size="13" />
 					</button>
 				</div>
 
 				<div class="bib__fields">
-					<div v-if="entry.fields.length === 0" class="bib__empty">No fields</div>
+					<div v-if="entry.fields.length === 0" class="bib__empty">
+						No fields
+					</div>
 					<div v-for="field in entry.fields" :key="field.id" class="bib__field">
-						<input v-model="field.name" class="bib__field-name" placeholder="field" aria-label="Field name" @input="commit" />
+						<input
+							v-model="field.name"
+							class="bib__field-name"
+							placeholder="field"
+							aria-label="Field name"
+							@input="commit" />
 						<span class="bib__eq">=</span>
-						<input v-model="field.value" class="bib__field-value" :placeholder="field.name" aria-label="Field value" @input="commit" />
-						<button class="bib__icon-btn" v-tooltip="'Remove field'" @click="removeField(entry.id, field.id)">
+						<input
+							v-model="field.value"
+							class="bib__field-value"
+							:placeholder="field.name"
+							aria-label="Field value"
+							@input="commit" />
+						<button
+							class="bib__icon-btn"
+							v-tooltip="'Remove field'"
+							@click="removeField(entry.id, field.id)">
 							<AppIcon :icon="icons.close" :size="12" />
 						</button>
 					</div>
 				</div>
 			</div>
 
-			<div v-if="entries.length === 0" class="bib__empty bib__empty--blocks">No entries — add a block to get started.</div>
+			<div v-if="entries.length === 0" class="bib__empty bib__empty--blocks">
+				No entries — add a block to get started.
+			</div>
 		</div>
 	</div>
 </template>
@@ -290,6 +374,7 @@ function removeField(entryId: string, fieldId: string): void {
 	font-size: 11px;
 	color: var(--color-text-maxcontrast);
 }
+
 .bib__toolbar-btn {
 	display: inline-flex;
 	align-items: center;
