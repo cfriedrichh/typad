@@ -1,16 +1,6 @@
 {
 	"name": "nextcloud/typad",
-	"description": "# Typad
-
-**A minimal, WYSIWYG Typst editor for Nextcloud.**
-
-Typad brings a clean and focused document editing experience to Nextcloud, combining the simplicity of a minimalist interface with the power of Typst.
-
-Inspired by the design philosophy of [iced.rs](https://iced.rs), Typad features a lightweight, uncluttered interface designed to keep your attention on what matters: your documents.
-
-With a WYSIWYG editing experience and the Typst compiler bundled as WebAssembly, Typad lets you write and preview your typeset documents directly in the browser, without relying on an external compiler or service.
-
-Your documents stay within your Nextcloud environment, while Typad provides a streamlined workspace for writing, editing, and typesetting.",
+	"description": "A focused Typst workspace for academic writing in Nextcloud, with server-side compilation.",
 	"license": "AGPL-3.0-or-later",
 	"authors": [
 		{
