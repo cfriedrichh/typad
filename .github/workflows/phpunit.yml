@@ -1,0 +1,40 @@
+name: PHPUnit
+
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phpunit-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  phpunit:
+    runs-on: ubuntu-latest
+
+    name: PHPUnit
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@44454db4f0199b8b9685a5d763dc37cbf79108e1 # v2.36.0
+        with:
+          php-version: '8.3'
+          extensions: ctype, dom, iconv, json, mbstring, phar, posix, simplexml, tokenizer, xmlreader, xmlwriter, zip
+          coverage: none
+          tools: composer:v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install dependencies
+        run: |
+          composer install --ignore-platform-req=php --no-scripts --no-interaction --no-progress
+          composer bin phpunit install --ignore-platform-reqs --no-interaction --no-progress
+
+      - name: Run unit tests
+        run: vendor/bin/phpunit -c tests/phpunit.xml --colors=always --fail-on-warning --fail-on-risky
