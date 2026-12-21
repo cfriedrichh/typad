@@ -10,6 +10,7 @@ use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
 use OCP\AppFramework\Http\Attribute\OpenAPI;
+use OCP\AppFramework\Http\ContentSecurityPolicy;
 use OCP\AppFramework\Http\TemplateResponse;
 
 /**
@@ -21,6 +22,20 @@ class PageController extends Controller {
 	#[OpenAPI(OpenAPI::SCOPE_IGNORE)]
 	#[FrontpageRoute(verb: 'GET', url: '/')]
 	public function index(): TemplateResponse {
-		return new TemplateResponse(Application::APP_ID, 'index');
+		$response = new TemplateResponse(Application::APP_ID, 'index');
+
+		// Prototype: narrowly scoped CSP additions for optional browser-side
+		// Typst compilation. Nextcloud merges this policy with its default
+		// policy for this response only (see CSPMiddleware); other pages are
+		// unaffected. 'wasm-unsafe-eval' permits WebAssembly compilation and
+		// worker-src 'self' permits same-origin workers. No general
+		// 'unsafe-eval' is added.
+		$policy = new ContentSecurityPolicy();
+		$policy->allowEvalWasm();
+		$policy->addAllowedWorkerSrcDomain("'self'");
+
+		$response->setContentSecurityPolicy($policy);
+
+		return $response;
 	}
 }

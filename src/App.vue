@@ -15,7 +15,7 @@ import BottomBar from './editor/BottomBar.vue'
 import CitationModal from './editor/CitationModal.vue'
 import CommandPalette, { type CommandActions } from './editor/CommandPalette.vue'
 import ConsolePanel from './editor/ConsolePanel.vue'
-import { davPath } from './editor/dav'
+import { davPath, joinPath, resolvePath } from './editor/dav'
 import Editor, { type EditorHandle } from './editor/Editor.vue'
 import { errorMessage } from './editor/errors'
 import FileSearch from './editor/FileSearch.vue'
@@ -177,7 +177,7 @@ function saveAs(): void {
 	if (!tab) {
 		return
 	}
-	saveAsPath.value = `${currentDirectory.value}/${tab.name}`
+	saveAsPath.value = joinPath(currentDirectory.value, tab.name)
 	saveAsOpen.value = true
 }
 
@@ -186,9 +186,7 @@ async function doSaveAs(name: string): Promise<void> {
 	if (!tab) {
 		return
 	}
-	const path = name.startsWith('/')
-		? name
-		: `${currentDirectory.value}/${name}`
+	const path = resolvePath(currentDirectory.value, name)
 	try {
 		await getClient().putFileContents(davPath(path), tab.content)
 		tab.path = path
@@ -253,12 +251,19 @@ async function compileAndDownload(name: string): Promise<void> {
 
 async function compileAndSave(name: string): Promise<void> {
 	await compileCurrent(async (pdf) => {
-		const path = name.startsWith('/')
-			? name
-			: `${currentDirectory.value}/${name}`
+		const path = resolvePath(currentDirectory.value, name)
+		// The webdav client calculates Content-Length itself and only accepts
+		// ArrayBuffer, Buffer or string — passing the Uint8Array (even cast to
+		// Blob) throws "Cannot calculate data length" before any request is
+		// sent. This broke PDF saving in both compile modes; pass the
+		// underlying ArrayBuffer instead.
+		const body
+			= pdf.byteOffset === 0 && pdf.byteLength === pdf.buffer.byteLength
+				? pdf.buffer
+				: pdf.slice().buffer
 		await getClient().putFileContents(
 			davPath(path),
-			pdf as unknown as Blob,
+			body as unknown as Blob,
 		)
 	})
 }

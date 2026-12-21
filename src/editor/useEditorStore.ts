@@ -19,6 +19,8 @@ export interface Preferences {
 	vimMode: boolean
 	/** Generic CSS family for the editor (specific font follows NC/browser). */
 	fontFamily: 'monospace' | 'serif' | 'sans-serif'
+	/** Where Typst compilation runs: on the server (default) or in the browser. */
+	compileMode: 'native' | 'browser'
 }
 
 const STORAGE_KEY = 'typad.preferences.v1'
@@ -38,6 +40,7 @@ function defaultPreferences(): Preferences {
 		regexpSearch: false,
 		vimMode: false,
 		fontFamily: 'monospace',
+		compileMode: 'native',
 	}
 }
 

@@ -1,13 +1,24 @@
 /**
- * Typst compilation via the server-side compiler (a bundled native `typst`
- * binary, see lib/Service/TypstService.php).
+ * Typst compilation boundary.
  *
- * The document and its sibling files (bibliographies, styles, images, other
- * .typ files) are compiled on the Nextcloud server itself — nothing leaves
- * the user's own instance.
+ * Two backends sit behind the same compileTypstToSvg()/compileTypstToPdf()
+ * functions:
+ * - native (default): the server-side compiler, a bundled native `typst`
+ *   binary invoked through PHP (see lib/Service/TypstService.php).
+ * - browser (prototype): the @jsfi/typst-wasm compiler running in a
+ *   same-origin Web Worker (see typstBrowser.ts / typstWorker.ts), selected
+ *   with the clearly labeled prototype switch ?compile=browser.
+ *
+ * In both modes the document and its sibling files stay within the user's
+ * own Nextcloud environment.
  */
 import { getRequestToken } from '@nextcloud/auth'
 import { generateUrl } from '@nextcloud/router'
+import {
+	compileTypstToPdfBrowser,
+	compileTypstToSvgBrowser,
+	isBrowserCompileMode,
+} from './typstBrowser'
 
 export interface CompileFile {
 	/** File name (basename), relative to the main document. */
@@ -57,6 +68,9 @@ export async function compileTypstToPdf(
 	source: string,
 	files: CompileFile[] = [],
 ): Promise<Uint8Array> {
+	if (isBrowserCompileMode()) {
+		return compileTypstToPdfBrowser(source, files)
+	}
 	const response = await request(source, 'pdf', files)
 	return new Uint8Array(await response.arrayBuffer())
 }
@@ -66,6 +80,9 @@ export async function compileTypstToSvg(
 	source: string,
 	files: CompileFile[] = [],
 ): Promise<string> {
+	if (isBrowserCompileMode()) {
+		return compileTypstToSvgBrowser(source, files)
+	}
 	const response = await request(source, 'svg', files)
 	const data = await response.json() as { svg?: string }
 	return data.svg ?? ''
