@@ -256,9 +256,18 @@ async function compileAndSave(name: string): Promise<void> {
 		const path = name.startsWith('/')
 			? name
 			: `${currentDirectory.value}/${name}`
+		// The webdav client calculates Content-Length itself and only accepts
+		// ArrayBuffer, Buffer or string — passing the Uint8Array (even cast to
+		// Blob) throws "Cannot calculate data length" before any request is
+		// sent. This broke PDF saving in both compile modes; pass the
+		// underlying ArrayBuffer instead.
+		const body =
+			pdf.byteOffset === 0 && pdf.byteLength === pdf.buffer.byteLength
+				? pdf.buffer
+				: pdf.slice().buffer
 		await getClient().putFileContents(
 			davPath(path),
-			pdf as unknown as Blob,
+			body as unknown as Blob,
 		)
 	})
 }
