@@ -14,6 +14,7 @@ use OCP\AppFramework\Http\DataDownloadResponse;
 use OCP\AppFramework\Http\JSONResponse;
 use OCP\IRequest;
 
+/** @psalm-suppress UnusedClass */
 class CompileController extends Controller {
 	public function __construct(
 		string $appName,
@@ -31,12 +32,15 @@ class CompileController extends Controller {
 	 */
 	#[NoAdminRequired]
 	#[FrontpageRoute(verb: 'POST', url: '/compile')]
-	public function compile(): JSONResponse | DataDownloadResponse {
+	public function compile(): JSONResponse|DataDownloadResponse {
 		$data = JsonBody::read();
 
 		$source = $data['source'] ?? null;
-		$format = $data['format'] ?? 'pdf';
-		$files = is_array($data['files'] ?? null) ? $data['files'] : [];
+		$format = 'pdf';
+		if (isset($data['format']) && is_string($data['format'])) {
+			$format = $data['format'];
+		}
+		$files = $this->readFiles($data['files'] ?? null);
 
 		if (!is_string($source) || $source === '') {
 			return $this->errorResponse('No source provided');
@@ -53,6 +57,34 @@ class CompileController extends Controller {
 		} catch (\Throwable $e) {
 			return $this->errorResponse($e->getMessage());
 		}
+	}
+
+	/**
+	 * @return list<array{name: string, content: string, binary?: bool}>
+	 */
+	private function readFiles(mixed $rawFiles): array {
+		if (!is_array($rawFiles)) {
+			return [];
+		}
+
+		$files = [];
+		foreach ($rawFiles as $rawFile) {
+			if (!is_array($rawFile)) {
+				continue;
+			}
+			$name = $rawFile['name'] ?? null;
+			$content = $rawFile['content'] ?? null;
+			if (!is_string($name) || !is_string($content)) {
+				continue;
+			}
+			$files[] = [
+				'name' => $name,
+				'content' => $content,
+				'binary' => !empty($rawFile['binary']),
+			];
+		}
+
+		return $files;
 	}
 
 	private function errorResponse(string $message): JSONResponse {

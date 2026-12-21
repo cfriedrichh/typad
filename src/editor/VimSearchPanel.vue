@@ -102,7 +102,7 @@ onMounted(() => {
 					placeholder="s/pattern/replacement/flags"
 					aria-label="Search and replace command"
 					spellcheck="false"
-					@keydown="onKeydown" />
+					@keydown="onKeydown">
 			</div>
 
 			<div class="vimsearch__row">
@@ -111,32 +111,32 @@ onMounted(() => {
 				</span>
 				<span class="vimsearch__spacer" />
 				<button
-					class="vimsearch__action"
 					v-tooltip="'Previous match'"
+					class="vimsearch__action"
 					aria-label="Previous match"
 					@mousedown.prevent
 					@click="previous">
 					<AppIcon :icon="icons.arrowUp" :size="14" />
 				</button>
 				<button
-					class="vimsearch__action"
 					v-tooltip="'Next match'"
+					class="vimsearch__action"
 					aria-label="Next match"
 					@mousedown.prevent
 					@click="next">
 					<AppIcon :icon="icons.arrowDown" :size="14" />
 				</button>
 				<button
+					v-tooltip="hasReplacement ? 'Replace (Enter)' : 'No replacement given'"
 					class="vimsearch__btn"
 					:disabled="!hasReplacement"
-					v-tooltip="hasReplacement ? 'Replace (Enter)' : 'No replacement given'"
 					@mousedown.prevent
 					@click="doReplace">
 					Replace
 				</button>
 				<button
-					class="vimsearch__action"
 					v-tooltip="'Close (Esc)'"
+					class="vimsearch__action"
 					aria-label="Close"
 					@mousedown.prevent
 					@click="emit('close')">
@@ -144,7 +144,9 @@ onMounted(() => {
 				</button>
 			</div>
 
-			<div v-if="status" class="vimsearch__status">{{ status }}</div>
+			<div v-if="status" class="vimsearch__status">
+				{{ status }}
+			</div>
 		</div>
 	</div>
 </template>

@@ -69,6 +69,7 @@ Vim.mapCommand(':', 'action', 'typadOpenCommandPalette', {}, {})
 function vimModePlugin() {
 	return ViewPlugin.fromClass(
 		class {
+
 			private readonly cm: ReturnType<typeof getCM>
 			private readonly onChange = (event: { mode: string; subMode?: string }) => {
 				vimMode.value = normalizeMode(event)
@@ -84,6 +85,7 @@ function vimModePlugin() {
 			destroy(): void {
 				this.cm?.off('vim-mode-change', this.onChange)
 			}
+
 		},
 	)
 }

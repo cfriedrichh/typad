@@ -35,10 +35,18 @@ function run(action: MenuAction): void {
 
 <template>
 	<div ref="root" class="burger-menu" role="menu">
-		<button role="menuitem" @click="run('open')">Open…</button>
-		<button role="menuitem" :disabled="!activeTab" @click="run('save')">Save</button>
-		<button role="menuitem" :disabled="!activeTab" @click="run('save-as')">Save as…</button>
-		<button role="menuitem" :disabled="!activeTab" @click="run('download')">Download</button>
+		<button role="menuitem" @click="run('open')">
+			Open…
+		</button>
+		<button role="menuitem" :disabled="!activeTab" @click="run('save')">
+			Save
+		</button>
+		<button role="menuitem" :disabled="!activeTab" @click="run('save-as')">
+			Save as…
+		</button>
+		<button role="menuitem" :disabled="!activeTab" @click="run('download')">
+			Download
+		</button>
 		<div class="burger-menu__sep" />
 		<button
 			role="menuitem"
@@ -59,8 +67,12 @@ function run(action: MenuAction): void {
 			Export and download PDF
 		</button>
 		<div class="burger-menu__sep" />
-		<button role="menuitem" @click="run('reset-zoom')">Reset zoom</button>
-		<button role="menuitem" @click="run('settings')">Settings</button>
+		<button role="menuitem" @click="run('reset-zoom')">
+			Reset zoom
+		</button>
+		<button role="menuitem" @click="run('settings')">
+			Settings
+		</button>
 	</div>
 </template>
 

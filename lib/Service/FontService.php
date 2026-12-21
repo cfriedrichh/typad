@@ -20,6 +20,7 @@ class FontService {
 	private const ALLOWED_EXTENSIONS = ['ttf', 'otf'];
 	private const MAX_SIZE = 100 * 1024 * 1024;
 
+	/** @psalm-suppress PossiblyUnusedMethod */
 	public function __construct(
 		private readonly IAppData $appData,
 	) {
@@ -39,14 +40,14 @@ class FontService {
 		foreach ($this->getFontsFolder()->getDirectoryListing() as $file) {
 			$fonts[] = [
 				'name' => $file->getName(),
-				'size' => $file->getSize(),
+				'size' => (int)$file->getSize(),
 			];
 		}
 		usort(
 			$fonts,
 			static fn (array $a, array $b): int => strnatcasecmp(
-				$a['name'],
-				$b['name'],
+				(string)$a['name'],
+				(string)$b['name'],
 			),
 		);
 		return $fonts;
@@ -115,7 +116,7 @@ class FontService {
 
 	private function sanitizeName(string $name): string {
 		$name = basename($name);
-		$name = (string) preg_replace('/[^\w.\- ]+/u', '', $name);
+		$name = (string)preg_replace('/[^\w.\- ]+/u', '', $name);
 		return trim($name);
 	}
 }

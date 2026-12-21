@@ -438,65 +438,65 @@ function closeOverlays(): void {
 
 function handleModKey(event: KeyboardEvent, key: string): boolean {
 	switch (key) {
-		case 's':
-			event.preventDefault()
-			if (event.shiftKey) {
-				void saveAs()
-			} else {
-				void save()
-			}
-			return true
-		case 'o':
-			event.preventDefault()
-			void openPicker()
-			return true
-		case 'p':
-			event.preventDefault()
-			openFileSearch()
-			return true
-		case 'f':
-			event.preventDefault()
-			searchOpen.value = true
-			return true
-		case ',':
-			event.preventDefault()
-			settingsOpen.value = true
-			return true
-		case 'e':
-			event.preventDefault()
-			if (event.shiftKey) {
-				void exportPdfAs()
-			} else {
-				void exportPdf()
-			}
-			return true
-		case 't':
-			event.preventDefault()
-			togglePreview()
-			return true
-		case 'w':
-			event.preventDefault()
-			closeActiveTab()
-			return true
-		case 'enter':
-			event.preventDefault()
+	case 's':
+		event.preventDefault()
+		if (event.shiftKey) {
+			void saveAs()
+		} else {
+			void save()
+		}
+		return true
+	case 'o':
+		event.preventDefault()
+		void openPicker()
+		return true
+	case 'p':
+		event.preventDefault()
+		openFileSearch()
+		return true
+	case 'f':
+		event.preventDefault()
+		searchOpen.value = true
+		return true
+	case ',':
+		event.preventDefault()
+		settingsOpen.value = true
+		return true
+	case 'e':
+		event.preventDefault()
+		if (event.shiftKey) {
+			void exportPdfAs()
+		} else {
 			void exportPdf()
-			return true
-		case '+':
-		case '=':
-			event.preventDefault()
-			zoomBy(10)
-			return true
-		case '-':
-			event.preventDefault()
-			zoomBy(-10)
-			return true
-		case '0':
-			event.preventDefault()
-			resetZoom()
-			return true
-		default:
-			return false
+		}
+		return true
+	case 't':
+		event.preventDefault()
+		togglePreview()
+		return true
+	case 'w':
+		event.preventDefault()
+		closeActiveTab()
+		return true
+	case 'enter':
+		event.preventDefault()
+		void exportPdf()
+		return true
+	case '+':
+	case '=':
+		event.preventDefault()
+		zoomBy(10)
+		return true
+	case '-':
+		event.preventDefault()
+		zoomBy(-10)
+		return true
+	case '0':
+		event.preventDefault()
+		resetZoom()
+		return true
+	default:
+		return false
 	}
 }
 
@@ -549,8 +549,8 @@ function onKeydown(event: KeyboardEvent): void {
 	if (mod && handleModKey(event, key)) {
 		return
 	}
-	if (event.altKey && handleAltKey(event, key)) {
-		return
+	if (event.altKey) {
+		handleAltKey(event, key)
 	}
 }
 
@@ -608,7 +608,9 @@ onBeforeUnmount(() => {
 						<div class="empty__icon">
 							<AppIcon :icon="icons.folder" :size="40" />
 						</div>
-						<h1 class="empty__title">Write in Typst</h1>
+						<h1 class="empty__title">
+							Write in Typst
+						</h1>
 						<p class="empty__text">
 							Open a <code>.typ</code>, <code>.bib</code> or other text file from
 							your Nextcloud files. Documents compile privately on your own server.

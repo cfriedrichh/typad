@@ -102,10 +102,20 @@ const wrapItemsAfter: WrapItem[] = [
 ]
 
 const lineItems: LineItem[] = [
-	{ id: 'bullet', title: 'Bullet list', icon: icons.list,
-		prefix: '- ', placeholder: 'item' },
-	{ id: 'number', title: 'Numbered list', icon: icons.lineNumbers,
-		prefix: '+ ', placeholder: 'item' },
+	{
+		id: 'bullet',
+		title: 'Bullet list',
+		icon: icons.list,
+		prefix: '- ',
+		placeholder: 'item',
+	},
+	{
+		id: 'number',
+		title: 'Numbered list',
+		icon: icons.lineNumbers,
+		prefix: '+ ',
+		placeholder: 'item',
+	},
 ]
 </script>
 
@@ -113,8 +123,8 @@ const lineItems: LineItem[] = [
 	<div class="formatting" role="toolbar" aria-label="Formatting">
 		<div ref="headingRoot" class="heading">
 			<button
-				class="fmt"
 				v-tooltip="'Heading'"
+				class="fmt"
 				:aria-label="'Heading'"
 				:aria-expanded="headingOpen"
 				@click="headingOpen = !headingOpen">
@@ -134,8 +144,8 @@ const lineItems: LineItem[] = [
 		<button
 			v-for="item in lineItems"
 			:key="item.id"
-			class="fmt"
 			v-tooltip="item.title"
+			class="fmt"
 			:aria-label="item.title"
 			@click="emitLine(item.prefix, item.placeholder)">
 			<AppIcon :icon="item.icon" />
@@ -146,16 +156,16 @@ const lineItems: LineItem[] = [
 		<button
 			v-for="item in wrapItems"
 			:key="item.id"
-			class="fmt"
 			v-tooltip="item.title"
+			class="fmt"
 			:aria-label="item.title"
 			@click="emitWrap(item)">
 			<AppIcon :icon="item.icon" />
 		</button>
 
 		<button
-			class="fmt"
 			v-tooltip="'Citation'"
+			class="fmt"
 			:aria-label="'Citation'"
 			@click="emit('cite')">
 			<AppIcon :icon="icons.at" />
@@ -164,8 +174,8 @@ const lineItems: LineItem[] = [
 		<button
 			v-for="item in wrapItemsAfter"
 			:key="item.id"
-			class="fmt"
 			v-tooltip="item.title"
+			class="fmt"
 			:aria-label="item.title"
 			@click="emitWrap(item)">
 			<AppIcon :icon="item.icon" />

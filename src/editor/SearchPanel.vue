@@ -144,10 +144,10 @@ onMounted(() => {
 				placeholder="Find &amp; replace (Regex mode on)"
 				aria-label="Find and replace command"
 				spellcheck="false"
-				@keydown="onVimKeydown" />
+				@keydown="onVimKeydown">
 			<button
-				class="search__action"
 				v-tooltip="'Close (Esc)'"
+				class="search__action"
 				aria-label="Close search"
 				@click="emit('close')">
 				<AppIcon :icon="icons.close" :size="14" />
@@ -166,26 +166,26 @@ onMounted(() => {
 					placeholder="Find"
 					aria-label="Find"
 					spellcheck="false"
-					@keydown="onFindKeydown" />
+					@keydown="onFindKeydown">
 				<button
-					class="search__action"
 					v-tooltip="'Next match (Enter)'"
+					class="search__action"
 					aria-label="Next match"
 					@mousedown.prevent
 					@click="next">
 					<AppIcon :icon="icons.arrowUp" :size="14" />
 				</button>
 				<button
-					class="search__action"
 					v-tooltip="'Previous match (Shift+Enter)'"
+					class="search__action"
 					aria-label="Previous match"
 					@mousedown.prevent
 					@click="previous">
 					<AppIcon :icon="icons.arrowDown" :size="14" />
 				</button>
 				<button
-					class="search__action"
 					v-tooltip="'Close (Esc)'"
+					class="search__action"
 					aria-label="Close search"
 					@mousedown.prevent
 					@click="emit('close')">
@@ -201,24 +201,32 @@ onMounted(() => {
 					placeholder="Replace"
 					aria-label="Replace"
 					spellcheck="false"
-					@keydown="onReplaceKeydown" />
+					@keydown="onReplaceKeydown">
 				<label class="scheck">
-					<input v-model="caseSensitive" type="checkbox" />
+					<input v-model="caseSensitive" type="checkbox">
 					<span class="scheck__box" />
 					<span>Match case</span>
 				</label>
 				<label class="scheck">
-					<input v-model="wholeWord" type="checkbox" />
+					<input v-model="wholeWord" type="checkbox">
 					<span class="scheck__box" />
 					<span>Whole word</span>
 				</label>
-				<button class="search__btn" @mousedown.prevent @click="doReplace">Replace</button>
-				<button class="search__btn" @mousedown.prevent @click="doReplaceAll">All</button>
+				<button class="search__btn" @mousedown.prevent @click="doReplace">
+					Replace
+				</button>
+				<button class="search__btn" @mousedown.prevent @click="doReplaceAll">
+					All
+				</button>
 			</div>
 		</template>
 
-		<div v-if="!regexMode && status" class="search__status">{{ status }}</div>
-		<div v-else-if="regexMode && vimStatus" class="search__status">{{ vimStatus }}</div>
+		<div v-if="!regexMode && status" class="search__status">
+			{{ status }}
+		</div>
+		<div v-else-if="regexMode && vimStatus" class="search__status">
+			{{ vimStatus }}
+		</div>
 	</div>
 </template>
 

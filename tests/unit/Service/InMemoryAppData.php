@@ -41,7 +41,9 @@ final class InMemoryFolder implements ISimpleFolder {
 	/** @var array<string, InMemoryFolder> */
 	public array $subfolders = [];
 
-	public function __construct(private string $name) {
+	public function __construct(
+		private string $name,
+	) {
 	}
 
 	public function getDirectoryListing(): array {
@@ -63,7 +65,7 @@ final class InMemoryFolder implements ISimpleFolder {
 		if (is_resource($content)) {
 			$content = stream_get_contents($content);
 		}
-		$this->files[$name] = new InMemoryFile($name, (string) $content, $this);
+		$this->files[$name] = new InMemoryFile($name, (string)$content, $this);
 		return $this->files[$name];
 	}
 
@@ -125,7 +127,7 @@ final class InMemoryFile implements ISimpleFile {
 		if (is_resource($data)) {
 			$data = stream_get_contents($data);
 		}
-		$this->content = (string) $data;
+		$this->content = (string)$data;
 	}
 
 	public function delete(): void {

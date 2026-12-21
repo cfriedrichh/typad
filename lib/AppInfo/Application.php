@@ -37,6 +37,7 @@ class Application extends App implements IBootstrap {
 	public function boot(IBootContext $context): void {
 		// Recognise .typ and .bib files (best-effort; never break the app).
 		try {
+			/** @psalm-suppress DeprecatedInterface */
 			$container = $context->getServerContainer();
 			/** @var IMimeTypeDetector $detector */
 			$detector = $container->get(IMimeTypeDetector::class);

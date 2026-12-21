@@ -73,7 +73,7 @@ const FONT_OPTIONS: Array<{ value: FontFamily; label: string }> = [
 							<input
 								v-model="preferences.accent"
 								type="color"
-								class="accent-input" />
+								class="accent-input">
 							<span class="accent-value">{{ preferences.accent }}</span>
 							<button class="link-btn" type="button" @click="resetAccent">
 								Reset to Nextcloud accent
@@ -82,13 +82,13 @@ const FONT_OPTIONS: Array<{ value: FontFamily; label: string }> = [
 					</div>
 
 					<label class="switch">
-						<input v-model="preferences.lineNumbers" type="checkbox" />
+						<input v-model="preferences.lineNumbers" type="checkbox">
 						<span class="switch__slider" />
 						<span>Line numbers</span>
 					</label>
 
 					<label class="switch">
-						<input v-model="preferences.wordWrap" type="checkbox" />
+						<input v-model="preferences.wordWrap" type="checkbox">
 						<span class="switch__slider" />
 						<span>Soft word wrap</span>
 					</label>
@@ -114,7 +114,7 @@ const FONT_OPTIONS: Array<{ value: FontFamily; label: string }> = [
 					</div>
 
 					<label class="switch">
-						<input v-model="preferences.rulerEnabled" type="checkbox" />
+						<input v-model="preferences.rulerEnabled" type="checkbox">
 						<span class="switch__slider" />
 						<span>Column ruler</span>
 					</label>
@@ -128,7 +128,7 @@ const FONT_OPTIONS: Array<{ value: FontFamily; label: string }> = [
 							v-model="preferences.rulerColumns"
 							type="text"
 							placeholder="80 or 80,100"
-							class="text-input" />
+							class="text-input">
 						<span class="field__hint">
 							Comma-separated character columns, e.g.
 							<code>80</code> or <code>80,100</code>.
@@ -136,7 +136,7 @@ const FONT_OPTIONS: Array<{ value: FontFamily; label: string }> = [
 					</div>
 
 					<label class="switch">
-						<input v-model="preferences.regexpSearch" type="checkbox" />
+						<input v-model="preferences.regexpSearch" type="checkbox">
 						<span class="switch__slider" />
 						<span>Vim search &amp; replace in Ctrl+F</span>
 					</label>
@@ -151,7 +151,7 @@ const FONT_OPTIONS: Array<{ value: FontFamily; label: string }> = [
 
 				<section v-else-if="activeTab === 'compiler'" class="settings__section">
 					<label class="switch">
-						<input v-model="preferences.livePreview" type="checkbox" />
+						<input v-model="preferences.livePreview" type="checkbox">
 						<span class="switch__slider" />
 						<span>Live realtime preview (.typ)</span>
 					</label>
@@ -163,13 +163,13 @@ const FONT_OPTIONS: Array<{ value: FontFamily; label: string }> = [
 							type="number"
 							min="100"
 							max="5000"
-							step="50" />
+							step="50">
 					</div>
 				</section>
 
 				<section v-else-if="activeTab === 'keys'" class="settings__section">
 					<label class="switch">
-						<input v-model="preferences.vimMode" type="checkbox" />
+						<input v-model="preferences.vimMode" type="checkbox">
 						<span class="switch__slider" />
 						<span>Use Vim mode</span>
 					</label>
@@ -227,8 +227,8 @@ const FONT_OPTIONS: Array<{ value: FontFamily; label: string }> = [
 			</div>
 
 			<button
-				class="settings__close"
 				v-tooltip="'Close (Esc)'"
+				class="settings__close"
 				@click="emit('close')">
 				<AppIcon :icon="icons.close" />
 			</button>
@@ -536,7 +536,7 @@ const FONT_OPTIONS: Array<{ value: FontFamily; label: string }> = [
 	line-height: 1.5;
 	color: var(--color-main-text);
 	white-space: pre-wrap;
-	word-break: break-word;
+	overflow-wrap: break-word;
 }
 
 .settings__close {

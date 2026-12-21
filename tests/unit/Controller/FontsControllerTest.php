@@ -7,7 +7,6 @@ namespace OCA\Typad\Tests\Controller;
 use OCA\Typad\Controller\FontsController;
 use OCA\Typad\Service\FontService;
 use OCA\Typad\Tests\Service\InMemoryAppData;
-use OCP\AppFramework\Http\JSONResponse;
 use OCP\IGroupManager;
 use OCP\IRequest;
 use OCP\IUser;

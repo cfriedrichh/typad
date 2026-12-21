@@ -57,7 +57,7 @@ onMounted(() => {
 					placeholder="/path/to/file.typ"
 					aria-label="Save path"
 					spellcheck="false"
-					@keydown="onKeydown" />
+					@keydown="onKeydown">
 				<span class="saveas__hint">Relative paths resolve from the current folder.</span>
 			</div>
 

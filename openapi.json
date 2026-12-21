@@ -3,7 +3,7 @@
     "info": {
         "title": "typad",
         "version": "0.0.1",
-        "description": "Minimalistic Typst editor for Nextcloud",
+        "description": "A focused Typst workspace for academic writing",
         "license": {
             "name": "AGPL-3.0-or-later"
         }
@@ -145,5 +145,10 @@
             }
         }
     },
-    "tags": []
+    "tags": [
+        {
+            "name": "fonts",
+            "description": "Lists, uploads and removes system fonts for the Typst compiler. Listing is open to any logged-in user (so the frontend can decide whether to show the admin-only tab); uploading and deleting require an administrator."
+        }
+    ]
 }

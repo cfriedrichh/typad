@@ -12,6 +12,7 @@ namespace OCA\Typad\Service;
  * the user's own instance.
  */
 class TypstService {
+	/** @psalm-suppress PossiblyUnusedMethod */
 	public function __construct(
 		private readonly FontService $fonts,
 	) {
@@ -63,7 +64,7 @@ class TypstService {
 	 * bundled architectures, or null when we don't ship a binary for it.
 	 */
 	private function detectArchitecture(): ?string {
-		$machine = strtolower((string) php_uname('m'));
+		$machine = strtolower(php_uname('m'));
 
 		return match ($machine) {
 			'x86_64', 'amd64' => 'x86_64',
@@ -116,13 +117,13 @@ class TypstService {
 	/** @param list<array{name: string, content: string, binary?: bool}> $files */
 	private function writeProjectFiles(string $workDir, array $files): void {
 		foreach ($files as $file) {
-			$name = basename((string) ($file['name'] ?? ''));
+			$name = basename($file['name'] ?? '');
 			if ($name === '' || $name === 'main.typ') {
 				continue;
 			}
 			$content = $file['content'] ?? '';
 			if (!empty($file['binary'])) {
-				$decoded = base64_decode((string) $content, true);
+				$decoded = base64_decode($content, true);
 				$content = $decoded === false ? '' : $decoded;
 			}
 			file_put_contents($workDir . '/' . $name, $content);
@@ -148,9 +149,11 @@ class TypstService {
 	}
 
 	private function runTypst(string $command): void {
+		/** @var list<string> $lines */
 		$lines = [];
 		$exitCode = 0;
 		exec($command, $lines, $exitCode);
+		/** @var list<string> $lines */
 
 		if ($exitCode !== 0) {
 			$message = trim(implode("\n", $lines));
@@ -161,7 +164,10 @@ class TypstService {
 	}
 
 	private function readSvgOutput(string $workDir): string {
-		$pages = glob($workDir . '/output-*.svg') ?: [];
+		$pages = glob($workDir . '/output-*.svg');
+		if ($pages === false) {
+			$pages = [];
+		}
 		natsort($pages);
 		$result = '';
 		foreach ($pages as $page) {
@@ -195,6 +201,7 @@ class TypstService {
 			),
 			\RecursiveIteratorIterator::CHILD_FIRST,
 		);
+		/** @var \SplFileInfo $item */
 		foreach ($items as $item) {
 			if ($item->isDir()) {
 				rmdir($item->getPathname());

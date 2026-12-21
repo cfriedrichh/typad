@@ -3,6 +3,8 @@
 
 /vendor/
 /vendor-bin/*/vendor/
+/composer.lock
+/vendor-bin/*/composer.lock
 
 /.php-cs-fixer.cache
 /tests/.phpunit.cache
@@ -19,3 +21,5 @@
 
 # This is because of my local deploy script (contains server credentials)
 /devdeploy.sh
+
+/composer.lock

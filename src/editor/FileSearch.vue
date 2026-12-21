@@ -125,13 +125,15 @@ watch(query, () => void load())
 					ref="input"
 					v-model="query"
 					placeholder="Search files in this folder (type :N to go to line)"
-					@keydown="onInputKeydown" />
+					@keydown="onInputKeydown">
 			</div>
 			<div class="filesearch__results">
 				<div v-if="isGoto" class="filesearch__empty">
 					Press Enter to go to line {{ gotoLine }}
 				</div>
-				<div v-else-if="results.length === 0" class="filesearch__empty">No results</div>
+				<div v-else-if="results.length === 0" class="filesearch__empty">
+					No results
+				</div>
 				<button
 					v-for="(item, index) in results"
 					:key="item.path"
