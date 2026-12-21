@@ -50,6 +50,11 @@ const FONT_OPTIONS: Array<{ value: FontFamily; label: string }> = [
 	{ value: 'sans-serif', label: 'Sans-serif' },
 	{ value: 'serif', label: 'Serif' },
 ]
+
+const COMPILE_MODE_OPTIONS: Array<{ value: 'native' | 'browser'; label: string }> = [
+	{ value: 'native', label: 'Server-side (native binary)' },
+	{ value: 'browser', label: 'Browser-side (WebAssembly)' },
+]
 </script>
 
 <template>
@@ -150,6 +155,29 @@ const FONT_OPTIONS: Array<{ value: FontFamily; label: string }> = [
 				</section>
 
 				<section v-else-if="activeTab === 'compiler'" class="settings__section">
+					<div class="field">
+						<span class="field__label">Compilation mode</span>
+						<div class="font-row">
+							<button
+								v-for="option in COMPILE_MODE_OPTIONS"
+								:key="option.value"
+								class="font-chip"
+								:class="{
+									'font-chip--active': preferences.compileMode === option.value,
+								}"
+								type="button"
+								@click="preferences.compileMode = option.value">
+								{{ option.label }}
+							</button>
+						</div>
+						<span class="field__hint">
+							Server-side compiles with the native Typst binary on your Nextcloud
+							server (default). Browser-side compiles with Typst WebAssembly in a
+							worker on this device — experimental, with a flat project loader, no
+							admin fonts and no Typst Universe packages.
+						</span>
+					</div>
+
 					<label class="switch">
 						<input v-model="preferences.livePreview" type="checkbox">
 						<span class="switch__slider" />
@@ -197,7 +225,9 @@ const FONT_OPTIONS: Array<{ value: FontFamily; label: string }> = [
 						<dt>Typad version</dt>
 						<dd>1.0.0</dd>
 						<dt>Typst compiler</dt>
-						<dd>0.15.1 (native)</dd>
+						<dd>
+							0.15.1 ({{ preferences.compileMode === 'browser' ? 'WebAssembly, browser-side' : 'native, server-side' }})
+						</dd>
 						<dt>Repository</dt>
 						<dd>
 							<a
@@ -208,7 +238,9 @@ const FONT_OPTIONS: Array<{ value: FontFamily; label: string }> = [
 							</a>
 						</dd>
 						<dt>Compiler type</dt>
-						<dd>Native server binary</dd>
+						<dd>
+							{{ preferences.compileMode === 'browser' ? 'Browser WebAssembly (opt-in)' : 'Native server binary' }}
+						</dd>
 					</dl>
 					<p class="field__hint">
 						Typad is privacy-focused and does not — and will never — send personal
