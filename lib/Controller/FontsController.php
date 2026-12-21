@@ -20,6 +20,8 @@ use OCP\IUserSession;
  *
  * Listing is open to any logged-in user (so the frontend can decide whether to
  * show the admin-only tab); uploading and deleting require an administrator.
+ *
+ * @psalm-suppress UnusedClass
  */
 class FontsController extends Controller {
 	public function __construct(
@@ -44,25 +46,25 @@ class FontsController extends Controller {
 			return $this->forbidden();
 		}
 
+		/** @var mixed $file */
 		$file = $this->request->getUploadedFile('file');
-		if ($file === null) {
+		if (!is_array($file)) {
 			return $this->badRequest('No file uploaded');
 		}
-		$uploadError = (int) ($file['error'] ?? UPLOAD_ERR_NO_FILE);
+		$uploadError = is_int($file['error'] ?? null) ? $file['error'] : UPLOAD_ERR_NO_FILE;
 		if ($uploadError !== UPLOAD_ERR_OK) {
 			return $this->badRequest('No file uploaded');
 		}
 
-		$tmpName = $file['tmp_name'] ?? '';
-		$content = is_string($tmpName) && $tmpName !== ''
-			? file_get_contents($tmpName)
-			: false;
+		$tmpName = (string)($file['tmp_name'] ?? '');
+		$content = $tmpName !== '' ? file_get_contents($tmpName) : false;
 		if ($content === false) {
 			return $this->badRequest('Could not read the uploaded file');
 		}
 
+		$name = (string)($file['name'] ?? '');
 		try {
-			$this->fonts->store((string) ($file['name'] ?? ''), $content);
+			$this->fonts->store($name, $content);
 		} catch (\InvalidArgumentException $e) {
 			return $this->badRequest($e->getMessage());
 		}
@@ -77,7 +79,7 @@ class FontsController extends Controller {
 		}
 
 		$data = JsonBody::read();
-		$name = isset($data['name']) ? (string) $data['name'] : '';
+		$name = isset($data['name']) ? (string)$data['name'] : '';
 		if ($name === '') {
 			return $this->badRequest('No font name provided');
 		}
@@ -92,18 +94,17 @@ class FontsController extends Controller {
 	}
 
 	private function forbidden(): JSONResponse {
-		return $this->errorResponse(
-			'Admin required',
+		return new JSONResponse(
+			['ok' => false, 'error' => 'Admin required'],
 			Http::STATUS_FORBIDDEN,
 		);
 	}
 
 	private function badRequest(string $message): JSONResponse {
-		return $this->errorResponse($message, Http::STATUS_BAD_REQUEST);
-	}
-
-	private function errorResponse(string $message, int $status): JSONResponse {
-		return new JSONResponse(['ok' => false, 'error' => $message], $status);
+		return new JSONResponse(
+			['ok' => false, 'error' => $message],
+			Http::STATUS_BAD_REQUEST,
+		);
 	}
 
 	private function response(): JSONResponse {

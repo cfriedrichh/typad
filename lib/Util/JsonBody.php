@@ -9,11 +9,15 @@ namespace OCA\Typad\Util;
  */
 final class JsonBody {
 	/**
-	 * @return array<string, mixed>
+	 * @return array<array-key, mixed>
 	 */
 	public static function read(): array {
 		$raw = file_get_contents('php://input');
-		$data = $raw === false ? [] : json_decode($raw, true);
+		if ($raw === false) {
+			return [];
+		}
+		/** @var mixed $data */
+		$data = json_decode($raw, true);
 
 		return is_array($data) ? $data : [];
 	}

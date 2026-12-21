@@ -12,6 +12,8 @@ use OCP\Util;
 /**
  * Loads the Typad file-action script inside the Files app so .typ and .bib
  * files can be opened with Typad.
+ *
+ * @implements IEventListener<Event>
  */
 class LoadFilesScript implements IEventListener {
 	public function handle(Event $event): void {
