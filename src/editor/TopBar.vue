@@ -54,8 +54,8 @@ function onDrop(targetId: string) {
 	<div class="topbar">
 		<div ref="menuRoot" class="topbar__menu">
 			<button
-				class="topbar__burger"
 				v-tooltip="'Menu'"
+				class="topbar__burger"
 				aria-label="Menu"
 				:aria-expanded="menuOpen"
 				@click="menuOpen = !menuOpen">
@@ -63,8 +63,12 @@ function onDrop(targetId: string) {
 			</button>
 
 			<div v-if="menuOpen" class="menu" role="menu">
-				<button role="menuitem" @click="run('open')">Open…</button>
-				<button role="menuitem" :disabled="!activeTab" @click="run('save')">Save</button>
+				<button role="menuitem" @click="run('open')">
+					Open…
+				</button>
+				<button role="menuitem" :disabled="!activeTab" @click="run('save')">
+					Save
+				</button>
 				<button
 					role="menuitem"
 					:disabled="!activeTab"
@@ -97,8 +101,12 @@ function onDrop(targetId: string) {
 					Export and download PDF
 				</button>
 				<div class="menu__sep" />
-				<button role="menuitem" @click="run('reset-zoom')">Reset zoom</button>
-				<button role="menuitem" @click="run('settings')">Settings</button>
+				<button role="menuitem" @click="run('reset-zoom')">
+					Reset zoom
+				</button>
+				<button role="menuitem" @click="run('settings')">
+					Settings
+				</button>
 			</div>
 		</div>
 
@@ -116,9 +124,9 @@ function onDrop(targetId: string) {
 				@click="setActiveTab(tab.id)">
 				<span class="tab__name">{{ tab.name }}</span>
 				<span
+					v-tooltip="'Close'"
 					class="tab__close"
 					role="button"
-					v-tooltip="'Close'"
 					:aria-label="`Close ${tab.name}`"
 					@click.stop="closeTab(tab.id)">
 					<AppIcon :icon="icons.close" :size="10" />
@@ -129,16 +137,16 @@ function onDrop(targetId: string) {
 		<div class="topbar__right">
 			<button
 				v-if="canPreview"
+				v-tooltip="previewVisible ? 'Hide preview (Ctrl+T)' : 'Show preview (Ctrl+T)'"
 				class="topbar__action"
 				:class="{ 'topbar__action--active': previewVisible }"
-				v-tooltip="previewVisible ? 'Hide preview (Ctrl+T)' : 'Show preview (Ctrl+T)'"
 				:aria-pressed="previewVisible"
 				@click="$emit('toggle-preview')">
 				<AppIcon :icon="icons.eye" />
 			</button>
 			<button
-				class="topbar__action"
 				v-tooltip="'Settings (Ctrl+,)'"
+				class="topbar__action"
 				@click="$emit('open-settings')">
 				<AppIcon :icon="icons.settings" />
 			</button>

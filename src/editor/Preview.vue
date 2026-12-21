@@ -77,14 +77,20 @@ onBeforeUnmount(() => window.clearTimeout(timer))
 
 <template>
 	<div v-if="visible" class="preview">
-		<div v-if="loading" class="preview__loading">Compiling…</div>
+		<div v-if="loading" class="preview__loading">
+			Compiling…
+		</div>
 		<div v-else-if="error" class="preview__error">
-			<div class="preview__error-title">Compilation failed</div>
+			<div class="preview__error-title">
+				Compilation failed
+			</div>
 			<pre class="preview__error-body">{{ error }}</pre>
 		</div>
 		<div v-else-if="kind === 'typ' && svg" class="preview__svg" v-html="svg" />
 		<div v-else-if="kind === 'markdown' && html" class="preview__md" v-html="html" />
-		<div v-else class="preview__empty">Preview</div>
+		<div v-else class="preview__empty">
+			Preview
+		</div>
 	</div>
 </template>
 

@@ -179,16 +179,16 @@ function removeField(entryId: string, fieldId: string): void {
 					v-model="macro.name"
 					class="bib__macro-name"
 					aria-label="Macro name"
-					@input="commit" />
+					@input="commit">
 				<span class="bib__eq">=</span>
 				<input
 					v-model="macro.value"
 					class="bib__macro-value"
 					aria-label="Macro value"
-					@input="commit" />
+					@input="commit">
 				<button
-					class="bib__icon-btn"
 					v-tooltip="'Remove macro'"
+					class="bib__icon-btn"
 					@click="removeBlock(macro.id)">
 					<AppIcon :icon="icons.close" :size="12" />
 				</button>
@@ -200,10 +200,10 @@ function removeField(entryId: string, fieldId: string): void {
 					v-model="macro.value"
 					class="bib__macro-value"
 					aria-label="Preamble value"
-					@input="commit" />
+					@input="commit">
 				<button
-					class="bib__icon-btn"
 					v-tooltip="'Remove macro'"
+					class="bib__icon-btn"
 					@click="removeBlock(macro.id)">
 					<AppIcon :icon="icons.close" :size="12" />
 				</button>
@@ -218,24 +218,24 @@ function removeField(entryId: string, fieldId: string): void {
 						v-model="entry.type"
 						class="bib__type-input"
 						aria-label="Entry type"
-						@input="commit" />
+						@input="commit">
 					<span class="bib__brace">{</span>
 					<input
 						v-model="entry.key"
 						class="bib__key-input"
 						aria-label="Entry key"
-						@input="commit" />
+						@input="commit">
 					<span class="bib__brace">}</span>
 					<span class="bib__spacer" />
 					<button
-						class="bib__icon-btn"
 						v-tooltip="'Add field'"
+						class="bib__icon-btn"
 						@click="addField(entry.id)">
 						<AppIcon :icon="icons.plus" :size="13" />
 					</button>
 					<button
-						class="bib__icon-btn bib__icon-btn--danger"
 						v-tooltip="'Remove block'"
+						class="bib__icon-btn bib__icon-btn--danger"
 						@click="removeBlock(entry.id)">
 						<AppIcon :icon="icons.trash" :size="13" />
 					</button>
@@ -251,17 +251,17 @@ function removeField(entryId: string, fieldId: string): void {
 							class="bib__field-name"
 							placeholder="field"
 							aria-label="Field name"
-							@input="commit" />
+							@input="commit">
 						<span class="bib__eq">=</span>
 						<input
 							v-model="field.value"
 							class="bib__field-value"
 							:placeholder="field.name"
 							aria-label="Field value"
-							@input="commit" />
+							@input="commit">
 						<button
-							class="bib__icon-btn"
 							v-tooltip="'Remove field'"
+							class="bib__icon-btn"
 							@click="removeField(entry.id, field.id)">
 							<AppIcon :icon="icons.close" :size="12" />
 						</button>

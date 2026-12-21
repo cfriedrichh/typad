@@ -39,18 +39,18 @@ defineEmits<{
 
 		<div class="bottombar__right">
 			<button
+				v-tooltip="consoleOpen ? 'Hide console' : 'Show console (Typst errors)'"
 				class="bottombar__action"
 				:class="{ 'bottombar__action--active': consoleOpen }"
-				v-tooltip="consoleOpen ? 'Hide console' : 'Show console (Typst errors)'"
 				:aria-pressed="consoleOpen"
 				@click="$emit('toggle-console')">
 				<AppIcon :icon="icons.terminal" />
 				<span v-if="hasErrors" class="bottombar__dot" />
 			</button>
 			<button
+				v-tooltip="zen ? 'Exit zen mode' : 'Zen mode'"
 				class="bottombar__action"
 				:class="{ 'bottombar__action--active': zen }"
-				v-tooltip="zen ? 'Exit zen mode' : 'Zen mode'"
 				:aria-pressed="zen"
 				@click="$emit('toggle-zen')">
 				<AppIcon :icon="icons.fullscreen" />

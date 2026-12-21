@@ -39,7 +39,7 @@ export const vTooltip: Directive<HTMLElement, string> = {
 		el.addEventListener('focus', showFn)
 		el.addEventListener('blur', hide)
 	},
-	unmounted(el) {
+	unmounted() {
 		hide()
 	},
 }

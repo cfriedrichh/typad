@@ -27,6 +27,7 @@ export function rulerExtension(columns: number[]): Extension {
 
 	return ViewPlugin.fromClass(
 		class Ruler {
+
 			private readonly wrap: HTMLDivElement
 			private raf = 0
 
@@ -83,6 +84,7 @@ export function rulerExtension(columns: number[]): Extension {
 				cancelAnimationFrame(this.raf)
 				this.wrap.remove()
 			}
+
 		},
 	)
 }

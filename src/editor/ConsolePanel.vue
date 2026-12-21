@@ -17,10 +17,10 @@ defineEmits<{
 		<div class="console__bar">
 			<span class="console__title">Compiler console</span>
 			<div class="console__actions">
-				<button class="console__action" v-tooltip="'Clear'" @click="$emit('clear')">
+				<button v-tooltip="'Clear'" class="console__action" @click="$emit('clear')">
 					<AppIcon :icon="icons.broom" :size="13" />
 				</button>
-				<button class="console__action" v-tooltip="'Close'" @click="$emit('close')">
+				<button v-tooltip="'Close'" class="console__action" @click="$emit('close')">
 					<AppIcon :icon="icons.close" :size="13" />
 				</button>
 			</div>

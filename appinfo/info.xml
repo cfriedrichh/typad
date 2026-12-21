@@ -43,8 +43,8 @@ Typad is open source and available under the AGPL-3.0-or-later license.
     <category>office</category>
 
     <website>https://github.com/nshebang/typad</website>
-    <repository>https://github.com/nshebang/typad</repository>
     <bugs>https://github.com/nshebang/typad/issues</bugs>
+    <repository>https://github.com/nshebang/typad</repository>
 
     <screenshot>https://owncloud.mundoborrego.com/s/FGrC8HnBkzsniJ6/download</screenshot>
     <screenshot>https://owncloud.mundoborrego.com/s/imn8gWBFJbBeJTQ/download</screenshot>
@@ -52,6 +52,9 @@ Typad is open source and available under the AGPL-3.0-or-later license.
     <screenshot>https://owncloud.mundoborrego.com/s/9GSKRfycL5mWiKz/download</screenshot>
     <screenshot>https://owncloud.mundoborrego.com/s/LFgAB89i4pwBNM8/download</screenshot>
     <screenshot>https://owncloud.mundoborrego.com/s/td4ssnx3yfTwR3b/download</screenshot>
+
+    <donation title="Support Typad on Ko-fi"
+            type="other">https://ko-fi.com/shebangmoe</donation>
 
     <dependencies>
         <nextcloud min-version="31" max-version="36"/>
@@ -66,7 +69,4 @@ Typad is open source and available under the AGPL-3.0-or-later license.
             <type>link</type>
         </navigation>
     </navigations>
-
-	<donation title="Support Typad on Ko-fi"
-			type="other">https://ko-fi.com/shebangmoe</donation>
 </info>

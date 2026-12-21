@@ -372,7 +372,7 @@ onMounted(() => {
 					placeholder="Type a command"
 					aria-label="Command"
 					spellcheck="false"
-					@keydown="onKeydown" />
+					@keydown="onKeydown">
 			</div>
 
 			<div class="commandpalette__results">

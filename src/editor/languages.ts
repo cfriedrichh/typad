@@ -51,17 +51,17 @@ export const editorHighlightStyle = HighlightStyle.define([
 /** Resolve the CodeMirror language extension for a file kind. */
 export function getLanguage(kind: FileKind): Extension | null {
 	switch (kind) {
-		case 'typ':
-			return typstLanguage.extension
-		case 'bib':
-			return bibLanguage.extension
-		case 'markdown':
-			return markdown()
-		case 'xml':
-			return xml()
-		case 'css':
-			return css()
-		default:
-			return null
+	case 'typ':
+		return typstLanguage.extension
+	case 'bib':
+		return bibLanguage.extension
+	case 'markdown':
+		return markdown()
+	case 'xml':
+		return xml()
+	case 'css':
+		return css()
+	default:
+		return null
 	}
 }

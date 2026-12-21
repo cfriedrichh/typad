@@ -86,26 +86,34 @@ onMounted(() => {
 			type="file"
 			accept=".ttf,.otf,font/ttf,font/otf"
 			class="sysfonts__file"
-			@change="onFile" />
+			@change="onFile">
 
-		<button v-if="admin" class="sysfonts__upload" type="button" :disabled="busy" @click="pick">
+		<button v-if="admin"
+			class="sysfonts__upload"
+			type="button"
+			:disabled="busy"
+			@click="pick">
 			<AppIcon :icon="icons.plus" :size="13" />
 			Upload font
 		</button>
 
-		<div v-if="error" class="sysfonts__error">{{ error }}</div>
+		<div v-if="error" class="sysfonts__error">
+			{{ error }}
+		</div>
 
 		<div class="sysfonts__list">
-			<div v-if="fonts.length === 0" class="sysfonts__empty">No fonts installed yet.</div>
+			<div v-if="fonts.length === 0" class="sysfonts__empty">
+				No fonts installed yet.
+			</div>
 			<div v-for="font in fonts" :key="font.name" class="sysfonts__item">
 				<span class="sysfonts__name">{{ font.name }}</span>
 				<span class="sysfonts__size">{{ formatSize(font.size) }}</span>
 				<button
 					v-if="admin"
+					v-tooltip="'Remove font'"
 					class="sysfonts__remove"
 					type="button"
 					:disabled="busy"
-					v-tooltip="'Remove font'"
 					@click="remove(font.name)">
 					<AppIcon :icon="icons.trash" :size="13" />
 				</button>

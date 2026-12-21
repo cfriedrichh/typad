@@ -78,18 +78,18 @@ const preview = computed(() => {
 		return ''
 	}
 	switch (citeForm.value) {
-		case 'page':
-			return `@${selectedKey.value}[p. ${page.value || '…'}]`
-		case 'chapter':
-			return `@${selectedKey.value}[ch. ${chapter.value || '…'}]`
-		case 'year':
-			return `#cite(<${selectedKey.value}>, form: "year")`
-		case 'author':
-			return `#cite(<${selectedKey.value}>, form: "author")`
-		case 'prose':
-			return `#cite(<${selectedKey.value}>, form: "prose")`
-		default:
-			return `@${selectedKey.value}`
+	case 'page':
+		return `@${selectedKey.value}[p. ${page.value || '…'}]`
+	case 'chapter':
+		return `@${selectedKey.value}[ch. ${chapter.value || '…'}]`
+	case 'year':
+		return `#cite(<${selectedKey.value}>, form: "year")`
+	case 'author':
+		return `#cite(<${selectedKey.value}>, form: "author")`
+	case 'prose':
+		return `#cite(<${selectedKey.value}>, form: "prose")`
+	default:
+		return `@${selectedKey.value}`
 	}
 })
 
@@ -134,8 +134,8 @@ onMounted(() => {
 			<div class="cite__header">
 				<span class="cite__title">Insert citation</span>
 				<button
-					class="cite__close"
 					v-tooltip="'Close (Esc)'"
+					class="cite__close"
 					aria-label="Close"
 					@click="emit('close')">
 					<AppIcon :icon="icons.close" :size="14" />
@@ -144,7 +144,9 @@ onMounted(() => {
 
 			<div v-if="bibliographies.length === 0" class="cite__body">
 				<div class="cite__notice">
-					<p class="cite__notice-title">No bibliography yet</p>
+					<p class="cite__notice-title">
+						No bibliography yet
+					</p>
 					<p class="cite__hint">
 						Add a <code>#bibliography("file.bib")</code> call to your document
 						first, then insert a citation.
@@ -153,7 +155,9 @@ onMounted(() => {
 			</div>
 
 			<div v-else-if="step === 'bibliography'" class="cite__body">
-				<p class="cite__label">Which bibliography?</p>
+				<p class="cite__label">
+					Which bibliography?
+				</p>
 				<button
 					v-for="bib in bibliographies"
 					:key="bib.path"
@@ -166,15 +170,21 @@ onMounted(() => {
 
 			<div v-else-if="step === 'entry'" class="cite__body">
 				<div class="cite__row">
-					<button class="cite__back" @click="step = 'bibliography'">← Back</button>
+					<button class="cite__back" @click="step = 'bibliography'">
+						← Back
+					</button>
 					<input
 						v-model="entryQuery"
 						class="cite__search"
 						placeholder="Filter entries…"
-						spellcheck="false" />
+						spellcheck="false">
 				</div>
-				<div v-if="loading" class="cite__hint">Loading entries…</div>
-				<div v-else-if="error" class="cite__error">{{ error }}</div>
+				<div v-if="loading" class="cite__hint">
+					Loading entries…
+				</div>
+				<div v-else-if="error" class="cite__error">
+					{{ error }}
+				</div>
 				<div v-else class="cite__entries">
 					<button
 						v-for="entry in filteredEntries"
@@ -191,25 +201,31 @@ onMounted(() => {
 			</div>
 
 			<div v-else class="cite__body">
-				<button class="cite__back" @click="step = 'entry'">← Back</button>
+				<button class="cite__back" @click="step = 'entry'">
+					← Back
+				</button>
 
-				<p class="cite__label">Cite “{{ selectedEntry?.title || selectedKey }}” as:</p>
+				<p class="cite__label">
+					Cite “{{ selectedEntry?.title || selectedKey }}” as:
+				</p>
 
 				<div class="cite__forms">
 					<label v-for="form in FORMS" :key="form.id" class="cite__form">
-						<input v-model="citeForm" type="radio" :value="form.id" />
+						<input v-model="citeForm" type="radio" :value="form.id">
 						<span>{{ form.label }}</span>
 					</label>
 				</div>
 
 				<div v-if="citeForm === 'page'" class="cite__field">
-					<input v-model="page" placeholder="Page, e.g. 42 or 42–45" spellcheck="false" />
+					<input v-model="page" placeholder="Page, e.g. 42 or 42–45" spellcheck="false">
 				</div>
 				<div v-if="citeForm === 'chapter'" class="cite__field">
-					<input v-model="chapter" placeholder="Chapter, e.g. 3" spellcheck="false" />
+					<input v-model="chapter" placeholder="Chapter, e.g. 3" spellcheck="false">
 				</div>
 
-				<div class="cite__preview"><code>{{ preview }}</code></div>
+				<div class="cite__preview">
+					<code>{{ preview }}</code>
+				</div>
 
 				<button
 					class="cite__insert"
