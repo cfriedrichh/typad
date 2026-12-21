@@ -257,8 +257,8 @@ async function compileAndSave(name: string): Promise<void> {
 		// Blob) throws "Cannot calculate data length" before any request is
 		// sent. This broke PDF saving in both compile modes; pass the
 		// underlying ArrayBuffer instead.
-		const body =
-			pdf.byteOffset === 0 && pdf.byteLength === pdf.buffer.byteLength
+		const body
+			= pdf.byteOffset === 0 && pdf.byteLength === pdf.buffer.byteLength
 				? pdf.buffer
 				: pdf.slice().buffer
 		await getClient().putFileContents(
