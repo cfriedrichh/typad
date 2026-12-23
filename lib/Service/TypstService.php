@@ -117,7 +117,7 @@ class TypstService {
 	/** @param list<array{name: string, content: string, binary?: bool}> $files */
 	private function writeProjectFiles(string $workDir, array $files): void {
 		foreach ($files as $file) {
-			$name = $this->safeRelativePath((string) ($file['name'] ?? ''));
+			$name = $this->safeRelativePath($file['name'] ?? '');
 			if ($name === null || $name === 'main.typ') {
 				continue;
 			}
